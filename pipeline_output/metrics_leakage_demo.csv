@@ -1,0 +1,5 @@
+variant,model,month,split,MAE_min,RMSE_min,R2,MedianAE_min,within_5min_pct
+leakage_demo,FLAML lgbm,2026-08,train (5-fold CV),3.2877,,,,
+leakage_demo,FLAML lgbm,2026-08,train (in-sample),2.4648,3.5956,0.9130,1.7731,88.7880
+leakage_demo,FLAML lgbm,2026-09,validation,4.0912,6.7154,0.7549,2.4732,74.6390
+leakage_demo,FLAML lgbm,2026-10,future test,4.0088,6.3896,0.7678,2.4718,74.5570

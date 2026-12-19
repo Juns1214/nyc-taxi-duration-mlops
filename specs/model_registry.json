@@ -1,0 +1,29 @@
+{
+  "champion": "v2",
+  "versions": {
+    "v1": {
+      "model_file": "pipeline_output/models/main.pkl",
+      "estimator": "catboost",
+      "trained_on": [
+        "2026-08"
+      ],
+      "cv_MAE_min": 3.9600072472272965,
+      "status": "archived",
+      "registered_utc": "2026-12-16T12:57:26+00:00",
+      "approved_by": "initial deployment"
+    },
+    "v2": {
+      "model_file": "pipeline_output/models/challenger.pkl",
+      "estimator": "lgbm",
+      "trained_on": [
+        "2026-08",
+        "2026-09"
+      ],
+      "cv_MAE_min": 4.212232732863247,
+      "status": "champion",
+      "registered_utc": "2026-12-16T13:45:42+00:00",
+      "approved_by": "Chong Jun Wei",
+      "approval_reason": "Bias halved, MAE improved, no segment worse"
+    }
+  }
+}

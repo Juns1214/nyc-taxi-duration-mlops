@@ -1,0 +1,6 @@
+test,threshold,observed,passed
+beats route-median rule,>= 5% lower MAE,15.5% (baseline 5.60),True
+explains variance,R2 >= 0.6,0.695,True
+unbiased,|bias| <= 1.0 min,-1.74 min,False
+generalises beyond training month,validation MAE <= CV MAE + 25%,+19.4% (CV 3.96 -> 4.73),True
+no badly served large segment,segment relative MAE <= 1.5x overall,worst distance_band=0-1 mi: 1.55x (absolute view: distance_band=10-100 mi 2.13x),False

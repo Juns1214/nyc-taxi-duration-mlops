@@ -1,0 +1,14 @@
+[
+  {
+    "timestamp_utc": "2026-12-16T13:45:42+00:00",
+    "decision": "approve",
+    "reviewer": "Chong Jun Wei",
+    "reason": "Bias halved, MAE improved, no segment worse",
+    "challenger": "lgbm",
+    "bless": "BLESSED",
+    "challenger_MAE": 4.337163604395059,
+    "champion_MAE": 4.625406830720152,
+    "previous_champion": "v1",
+    "new_champion": "v2"
+  }
+]

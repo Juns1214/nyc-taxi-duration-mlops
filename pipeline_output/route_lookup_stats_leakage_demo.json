@@ -1,0 +1,27 @@
+{
+  "lookup_meta": {
+    "history_trips": 3046926,
+    "routes_seen": 33088,
+    "routes_kept": 7058,
+    "zones_kept": 236,
+    "min_trips_route": 30,
+    "min_trips_zone": 30
+  },
+  "route_level_share_by_month": {
+    "2026-08": {
+      "route": 0.9525,
+      "zone": 0.0474,
+      "global": 0.0001
+    },
+    "2026-09": {
+      "route": 0.9489,
+      "zone": 0.0511,
+      "global": 0.0001
+    },
+    "2026-10": {
+      "route": 0.947,
+      "zone": 0.0529,
+      "global": 0.0001
+    }
+  }
+}

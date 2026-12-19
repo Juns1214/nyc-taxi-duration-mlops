@@ -1,0 +1,89 @@
+{
+  "month": "2026-10",
+  "rows": 4366094,
+  "schema": {
+    "missing": [],
+    "unexpected": [],
+    "type_changes": {}
+  },
+  "status": "PASS",
+  "reject_reasons": [],
+  "warnings": [],
+  "null_rates": {
+    "vendorid": 0.0,
+    "tpep_pickup_datetime": 0.0,
+    "tpep_dropoff_datetime": 0.0,
+    "passenger_count": 0.30341307356186104,
+    "trip_distance": 0.0,
+    "ratecodeid": 0.30341307356186104,
+    "store_and_fwd_flag": 0.30341307356186104,
+    "pulocationid": 0.0,
+    "dolocationid": 0.0,
+    "payment_type": 0.0,
+    "fare_amount": 0.0,
+    "extra": 0.0,
+    "mta_tax": 0.0,
+    "tip_amount": 0.0,
+    "tolls_amount": 0.0,
+    "improvement_surcharge": 0.0,
+    "total_amount": 0.0,
+    "congestion_surcharge": 0.30341307356186104,
+    "airport_fee": 0.30341307356186104,
+    "cbd_congestion_fee": 0.0,
+    "request_source": 0.6966698380749475
+  },
+  "domain_violation_rates": {
+    "vendorid": 0.0,
+    "ratecodeid": 0.0,
+    "payment_type": 0.0,
+    "store_and_fwd_flag": 0.0,
+    "request_source": 0.0
+  },
+  "rule_rates": {
+    "null_timestamp": 0.0,
+    "duration_below_min": 0.021206597933988595,
+    "duration_above_max": 0.00020888235571657414,
+    "distance_below_min": 0.04284378668897188,
+    "distance_above_max": 3.9623517038341364e-05,
+    "speed_out_of_range": 0.04044919784136576,
+    "pickup_outside_month": 8.016318475965015e-06,
+    "location_out_of_domain": 0.0,
+    "negative_duration": 0.0,
+    "zero_duration": 0.012324058987277873,
+    "zero_distance": 0.035240881208695916
+  },
+  "rule_unique_rates": {
+    "null_timestamp": 0.0,
+    "duration_below_min": 0.012600278418192553,
+    "duration_above_max": 5.7030380014722545e-05,
+    "distance_below_min": 0.0008213290872803014,
+    "distance_above_max": 1.4658410927478886e-05,
+    "speed_out_of_range": 0.0005043409509735704,
+    "pickup_outside_month": 6.184017110030155e-06,
+    "location_out_of_domain": 0.0
+  },
+  "invalid_rate": 0.05626745553348141,
+  "invalid_rate_ratio_vs_reference": 0.989243475198145,
+  "investigate_data_quality": false,
+  "valid_rows": 4120425,
+  "outlier_rates_valid": {
+    "trip_duration_min": 0.013234799808272205,
+    "trip_distance": 0.0421968607607225,
+    "distance_outliers_that_are_airport_trips": 0.8173682485089349
+  },
+  "flex_profile": {
+    "flex_fare_share": 0.30341307356186104,
+    "request_source_share": 0.30333016192505247,
+    "passenger_null_share": 0.30341307356186104,
+    "passenger_null_not_flex": 0.0,
+    "request_source_top": {
+      "HV0003": 0.567509936815145,
+      "HV0005": 0.36661864376064657,
+      "A": 0.05753008227320503,
+      "EH0004": 0.007703296968818335,
+      "CC": 0.0004326592004639194,
+      "EH0010": 0.00020538098172109262
+    }
+  },
+  "role": "production"
+}

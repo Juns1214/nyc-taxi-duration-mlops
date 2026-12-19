@@ -1,0 +1,104 @@
+[
+  {
+    "timestamp_utc": "2026-12-19T10:09:56+00:00",
+    "batch": "W1",
+    "window": "2026-10-01 to 2026-10-07",
+    "trips_scored": 21877,
+    "invalid_rate_pct": 5.742,
+    "dq_status": "PASS",
+    "prediction_psi": 0.0014,
+    "target_KS_D": 0.0496,
+    "MAE_min": 4.588,
+    "bias_min": -1.928,
+    "level": "MONITOR",
+    "action": "Log only; watch: one breach so far",
+    "reasons": [],
+    "notes": [
+      "bias -1.93 min beyond +/-1.0 (breach 1/2)"
+    ],
+    "mae_streak": 0,
+    "bias_streak": 1,
+    "share_features_drifted": 0.0
+  },
+  {
+    "timestamp_utc": "2026-12-19T10:10:01+00:00",
+    "batch": "W2",
+    "window": "2026-10-08 to 2026-10-14",
+    "trips_scored": 21451,
+    "invalid_rate_pct": 5.508,
+    "dq_status": "PASS",
+    "prediction_psi": 0.0016,
+    "target_KS_D": 0.0605,
+    "MAE_min": 4.851,
+    "bias_min": -2.103,
+    "level": "RETRAIN_RECOMMENDED",
+    "action": "Train challenger on expanding window -> BLESSED gate -> human approval",
+    "reasons": [
+      "systematic bias for 2 consecutive labelled batches (concept drift)"
+    ],
+    "notes": [
+      "calendar-driven drift, explainable, not counted: is_holiday (PSI 0.74)",
+      "bias -2.10 min beyond +/-1.0 (breach 2/2)"
+    ],
+    "mae_streak": 0,
+    "bias_streak": 2,
+    "share_features_drifted": 0.0
+  },
+  {
+    "timestamp_utc": "2026-12-19T10:10:05+00:00",
+    "batch": "W3",
+    "window": "2026-10-15 to 2026-10-21",
+    "trips_scored": 22790,
+    "invalid_rate_pct": 5.66,
+    "dq_status": "PASS",
+    "prediction_psi": 0.0006,
+    "target_KS_D": 0.0528,
+    "MAE_min": 4.537,
+    "bias_min": -1.871,
+    "level": "RETRAIN_RECOMMENDED",
+    "action": "Train challenger on expanding window -> BLESSED gate -> human approval",
+    "reasons": [
+      "systematic bias for 3 consecutive labelled batches (concept drift)"
+    ],
+    "notes": [
+      "bias -1.87 min beyond +/-1.0 (breach 3/2)"
+    ],
+    "mae_streak": 0,
+    "bias_streak": 3,
+    "share_features_drifted": 0.0
+  },
+  {
+    "timestamp_utc": "2026-12-19T10:10:09+00:00",
+    "batch": "W4",
+    "window": "2026-10-22 to 2026-10-31",
+    "trips_scored": 33882,
+    "invalid_rate_pct": 5.603,
+    "dq_status": "PASS",
+    "prediction_psi": 0.0001,
+    "target_KS_D": 0.0591,
+    "MAE_min": 4.685,
+    "bias_min": -1.735,
+    "level": "RETRAIN_RECOMMENDED",
+    "action": "Train challenger on expanding window -> BLESSED gate -> human approval",
+    "reasons": [
+      "systematic bias for 4 consecutive labelled batches (concept drift)"
+    ],
+    "notes": [
+      "calendar-driven drift, explainable, not counted: pickup_dow (PSI 0.17)",
+      "bias -1.74 min beyond +/-1.0 (breach 4/2)"
+    ],
+    "mae_streak": 0,
+    "bias_streak": 4,
+    "share_features_drifted": 0.0
+  },
+  {
+    "timestamp_utc": "2026-12-19T10:10:09+00:00",
+    "batch": "after W2",
+    "level": "CHALLENGER_EVALUATED",
+    "action": "BLESSED gate: BLESSED; awaiting human approval",
+    "reasons": [],
+    "notes": [
+      "2026-10-15 to 2026-10-31 (56,672 trips, after the trigger batch W2)"
+    ]
+  }
+]

@@ -1,0 +1,6 @@
+rank,model_family,best_cv_MAE_min,configs_tried,best_config,selected
+1,catboost,3.96,2,"{""early_stopping_rounds"": 10, ""learning_rate"": 0.10000000000000003, ""n_estimators"": 2000}",True
+2,lgbm,4.0204,17,"{""n_estimators"": 63, ""num_leaves"": 13, ""min_child_samples"": 11, ""learning_rate"": 0.551416880755452, ""log_max_bin"": 5, ""colsample_bytree"": 1.0, ""reg_alpha"": 0.0010424585657817836, ""reg_lambda"": 0.5819993810445051}",False
+3,xgboost,4.2354,9,"{""n_estimators"": 29, ""max_leaves"": 42, ""min_child_weight"": 2.813215490033363, ""learning_rate"": 0.17833729167608375, ""subsample"": 0.8676989550761623, ""colsample_bylevel"": 0.9761142820940875, ""colsample_bytree"": 0.9763763639565334, ""reg_alpha"": 0.0009765625, ""reg_lambda"": 6.40085221135825}",False
+4,rf,4.5521,9,"{""n_estimators"": 4, ""max_features"": 0.6916898786433087, ""max_leaves"": 116}",False
+5,extra_tree,4.7922,9,"{""n_estimators"": 4, ""max_features"": 0.6916898786433087, ""max_leaves"": 116}",False

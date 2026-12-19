@@ -1,0 +1,38 @@
+{
+  "started_utc": "2026-12-19T10:08:31+00:00",
+  "stages": [
+    {
+      "stage": "tests",
+      "status": "ok",
+      "seconds": 2.6
+    },
+    {
+      "stage": "data",
+      "status": "ok",
+      "seconds": 11.7
+    },
+    {
+      "stage": "train",
+      "status": "skipped"
+    },
+    {
+      "stage": "evaluate",
+      "status": "ok",
+      "seconds": 8.8
+    },
+    {
+      "stage": "monitor",
+      "status": "ok",
+      "seconds": 78.3
+    }
+  ],
+  "decisions": [
+    "W1=MONITOR",
+    "W2=RETRAIN_RECOMMENDED",
+    "W3=RETRAIN_RECOMMENDED",
+    "W4=RETRAIN_RECOMMENDED",
+    "after W2=CHALLENGER_EVALUATED"
+  ],
+  "approval_status": "PENDING_HUMAN_APPROVAL",
+  "result": "completed"
+}

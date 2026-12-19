@@ -1,0 +1,7 @@
+scenario,invalid_rate_pct,contract_status,pipeline_decision,reason
+clean week (control),5.74,PASS,MONITOR,-
+critical column missing (trip_distance),,REJECT,REJECT_BATCH,missing column: trip_distance
+critical column type changed (pickup as text),,REJECT,REJECT_BATCH,type change: tpep_pickup_datetime datetime->string
+new unexpected column (surcharge_2027),5.74,WARN,MONITOR,unexpected new column: surcharge_2027
+invalid rows rise to ~1.7x reference,9.72,WARN,INVESTIGATE,invalid-row rate 9.722% is 1.71x the reference: investigate data quality
+invalid rows rise to ~2.5x reference,14.26,REJECT,REJECT_BATCH,invalid-row rate 14.262% is 2.51x the reference

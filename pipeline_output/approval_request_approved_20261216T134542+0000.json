@@ -1,0 +1,97 @@
+{
+  "created_utc": "2026-12-16T13:09:46+00:00",
+  "status": "APPROVED",
+  "trigger": {
+    "timestamp_utc": "2026-12-16T12:59:14+00:00",
+    "batch": "W2",
+    "window": "2026-10-08 to 2026-10-14",
+    "trips_scored": 21451,
+    "invalid_rate_pct": 5.508,
+    "dq_status": "PASS",
+    "prediction_psi": 0.0016,
+    "target_KS_D": 0.0605,
+    "MAE_min": 4.851,
+    "bias_min": -2.103,
+    "level": "RETRAIN_RECOMMENDED",
+    "action": "Train challenger on expanding window -> BLESSED gate -> human approval",
+    "reasons": [
+      "systematic bias for 2 consecutive labelled batches (concept drift)"
+    ],
+    "notes": [
+      "calendar-driven drift, explainable, not counted: is_holiday (PSI 0.74)",
+      "bias -2.10 min beyond +/-1.0 (breach 2/2)"
+    ],
+    "mae_streak": 0,
+    "bias_streak": 2,
+    "share_features_drifted": 0.0
+  },
+  "challenger": {
+    "best_estimator": "lgbm",
+    "best_config": {
+      "n_estimators": 275,
+      "num_leaves": 8,
+      "min_child_samples": 8,
+      "learning_rate": 0.32725557825293167,
+      "log_max_bin": 5,
+      "colsample_bytree": 0.9865279165705738,
+      "reg_alpha": 0.014263992733956246,
+      "reg_lambda": 0.36442346785336727
+    },
+    "cv_MAE_min": 4.212232732863247,
+    "training_months": [
+      "2026-08",
+      "2026-09"
+    ],
+    "train_rows": 200000,
+    "search_seconds": 603.9,
+    "time_budget_s": 600,
+    "full_production_month": {
+      "MAE_min": 4.3576746898786,
+      "RMSE_min": 6.676613688181607,
+      "R2": 0.7464366985549253,
+      "MedianAE_min": 2.9898830294113656,
+      "within_5min_pct": 71.28999999999999
+    }
+  },
+  "bless": {
+    "blessed": true,
+    "decision": "BLESSED",
+    "champion_MAE": 4.625406830720152,
+    "challenger_MAE": 4.337163604395059,
+    "improvement_pct": 6.231737809757487,
+    "reasons": [],
+    "evaluation_window": "2026-10-15 to 2026-10-31 (56,672 trips, after the trigger batch W2)",
+    "champion_bias_min": -1.7899201267293037,
+    "challenger_bias_min": -0.8207185547745427
+  },
+  "current_champion": {
+    "model_file": "pipeline_output/models/main.pkl",
+    "estimator": "catboost",
+    "trained_on": [
+      "2026-08"
+    ],
+    "cv_MAE_min": 3.9600072472272965,
+    "status": "champion",
+    "registered_utc": "2026-12-16T12:57:26+00:00",
+    "approved_by": "initial deployment"
+  },
+  "questions_for_reviewer": [
+    "Is the degradation a real change in taxi trips, or caused by a data problem in the new batches?",
+    "Did the challenger train only on data that passed the data contract (no rejected batches)?",
+    "Is the improvement large enough to justify replacing the current model?",
+    "Does any important segment (borough, hour band) get worse?"
+  ],
+  "how_to_respond": "python code/approve.py --decision approve|reject --reviewer \"Name\" --reason \"...\"",
+  "decision": {
+    "timestamp_utc": "2026-12-16T13:45:42+00:00",
+    "decision": "approve",
+    "reviewer": "Chong Jun Wei",
+    "reason": "Bias halved, MAE improved, no segment worse",
+    "challenger": "lgbm",
+    "bless": "BLESSED",
+    "challenger_MAE": 4.337163604395059,
+    "champion_MAE": 4.625406830720152,
+    "previous_champion": "v1",
+    "new_champion": "v2"
+  }
+}

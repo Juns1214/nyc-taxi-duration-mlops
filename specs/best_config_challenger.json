@@ -1,0 +1,28 @@
+{
+  "best_estimator": "lgbm",
+  "best_config": {
+    "n_estimators": 275,
+    "num_leaves": 8,
+    "min_child_samples": 8,
+    "learning_rate": 0.32725557825293167,
+    "log_max_bin": 5,
+    "colsample_bytree": 0.9865279165705738,
+    "reg_alpha": 0.014263992733956246,
+    "reg_lambda": 0.36442346785336727
+  },
+  "cv_MAE_min": 4.212232732863247,
+  "training_months": [
+    "2026-08",
+    "2026-09"
+  ],
+  "train_rows": 200000,
+  "search_seconds": 603.9,
+  "time_budget_s": 600,
+  "full_production_month": {
+    "MAE_min": 4.3576746898786,
+    "RMSE_min": 6.676613688181607,
+    "R2": 0.7464366985549253,
+    "MedianAE_min": 2.9898830294113656,
+    "within_5min_pct": 71.28999999999999
+  }
+}

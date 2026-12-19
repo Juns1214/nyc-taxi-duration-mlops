@@ -1,0 +1,44 @@
+{
+  "variant": "main",
+  "best_estimator": "catboost",
+  "best_config": {
+    "early_stopping_rounds": 10,
+    "learning_rate": 0.09999999999999996,
+    "n_estimators": 8192
+  },
+  "cv_MAE_min": 3.9600072472272965,
+  "features": [
+    "route_median_distance",
+    "pulocationid",
+    "dolocationid",
+    "pu_borough",
+    "do_borough",
+    "same_zone",
+    "is_airport_trip",
+    "pickup_hour",
+    "pickup_dow",
+    "is_weekend",
+    "is_holiday",
+    "vendorid",
+    "is_app_dispatched"
+  ],
+  "settings": {
+    "task": "regression",
+    "metric": "mae",
+    "eval_method": "cv",
+    "n_splits": 5,
+    "time_budget": 600,
+    "estimator_list": [
+      "lgbm",
+      "xgboost",
+      "rf",
+      "extra_tree",
+      "catboost"
+    ],
+    "seed": 42,
+    "log_file_name": "C:\\Users\\Jun Wei\\Downloads\\MLOps Assignment 2\\nyc-taxi-mlops\\pipeline_output\\flaml_log_main.jsonl",
+    "log_type": "all"
+  },
+  "train_rows": 100000,
+  "search_seconds": 2647.3
+}

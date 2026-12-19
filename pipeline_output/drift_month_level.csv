@@ -1,0 +1,31 @@
+variable,kind,PSI,KS_D,KS_p,Wasserstein,ref_mean,cur_mean,ref_median,cur_median,chi2,chi2_p,JS,categories,largest_change,severity,KS_level,JS_level,p_value_says_drift,comparison
+route_median_distance,feature (numeric),0.00083,0.00662,0.02488,0.06879,3.46473,3.40043,2.00000,1.98000,,,,,,none,-,,True,Aug vs Sep
+pulocationid,feature (categorical),0.00877,,,,,,,,437.44768,0.00000,0.03974,48.00000,236: 3.2% -> 4.0%,none,,-,True,Aug vs Sep
+dolocationid,feature (categorical),0.00723,,,,,,,,360.52665,0.00000,0.03608,56.00000,other: 14.4% -> 13.5%,none,,-,True,Aug vs Sep
+pu_borough,feature (categorical),0.00047,,,,,,,,23.60402,0.00003,0.00923,4.00000,Queens: 9.5% -> 9.0%,none,,-,True,Aug vs Sep
+do_borough,feature (categorical),0.00068,,,,,,,,34.21581,0.00000,0.01111,6.00000,Manhattan: 86.0% -> 86.8%,none,,-,True,Aug vs Sep
+same_zone,feature (categorical),0.00000,,,,,,,,0.02356,0.87801,0.00032,2.00000,1: 3.2% -> 3.1%,none,,-,False,Aug vs Sep
+is_airport_trip,feature (categorical),0.00064,,,,,,,,32.04588,0.00000,0.01077,2.00000,1: 9.2% -> 8.5%,none,,-,True,Aug vs Sep
+pickup_hour,feature (categorical),0.00561,,,,,,,,279.99538,0.00000,0.03179,24.00000,7: 2.6% -> 3.2%,none,,-,True,Aug vs Sep
+pickup_dow,feature (categorical),0.03386,,,,,,,,1686.53375,0.00000,0.07807,7.00000,2: 12.9% -> 16.8%,none,,warning,True,Aug vs Sep
+is_weekend,feature (categorical),0.01670,,,,,,,,832.62955,0.00000,0.05484,2.00000,0: 66.3% -> 72.3%,none,,warning,True,Aug vs Sep
+is_holiday,feature (categorical),0.13118,,,,,,,,2420.97954,0.00000,0.10988,2.00000,other: 0.0% -> 2.4%,moderate,,critical,True,Aug vs Sep
+vendorid,feature (categorical),0.00043,,,,,,,,21.61732,0.00002,0.00883,3.00000,1: 17.9% -> 18.6%,none,,-,True,Aug vs Sep
+is_app_dispatched,feature (categorical),0.00386,,,,,,,,192.61743,0.00000,0.02637,2.00000,0: 73.7% -> 70.9%,none,,-,True,Aug vs Sep
+prediction,prediction,0.00024,0.00511,0.14633,0.07323,17.10246,17.03486,14.59050,14.57812,,,,,,none,-,,False,Aug vs Sep
+target (actual duration),target,0.01261,0.04658,0.00000,1.48609,17.28427,18.77025,14.40000,15.55000,,,,,,none,-,,True,Aug vs Sep
+route_median_distance,feature (numeric),0.00170,0.00965,0.00018,0.08300,3.46473,3.38905,2.00000,1.97000,,,,,,none,-,,True,Aug vs Oct
+pulocationid,feature (categorical),0.01472,,,,,,,,732.70563,0.00000,0.05146,48.00000,132: 4.7% -> 3.6%,none,,warning,True,Aug vs Oct
+dolocationid,feature (categorical),0.01011,,,,,,,,504.09965,0.00000,0.04267,56.00000,236: 3.3% -> 4.3%,none,,-,True,Aug vs Oct
+pu_borough,feature (categorical),0.00219,,,,,,,,109.27987,0.00000,0.01986,4.00000,Queens: 9.5% -> 8.5%,none,,-,True,Aug vs Oct
+do_borough,feature (categorical),0.00129,,,,,,,,64.46074,0.00000,0.01525,6.00000,Manhattan: 86.0% -> 86.9%,none,,-,True,Aug vs Oct
+same_zone,feature (categorical),0.00000,,,,,,,,0.02356,0.87801,0.00032,2.00000,1: 3.2% -> 3.1%,none,,-,False,Aug vs Oct
+is_airport_trip,feature (categorical),0.00109,,,,,,,,54.43743,0.00000,0.01403,2.00000,0: 90.8% -> 91.7%,none,,-,True,Aug vs Oct
+pickup_hour,feature (categorical),0.00491,,,,,,,,245.26702,0.00000,0.02975,24.00000,20: 5.9% -> 6.5%,none,,-,True,Aug vs Oct
+pickup_dow,feature (categorical),0.03375,,,,,,,,1678.76895,0.00000,0.07792,7.00000,4: 12.9% -> 17.0%,none,,warning,True,Aug vs Oct
+is_weekend,feature (categorical),0.00202,,,,,,,,100.79970,0.00000,0.01908,2.00000,0: 66.3% -> 68.4%,none,,-,True,Aug vs Oct
+is_holiday,feature (categorical),0.12209,,,,,,,,2277.66978,0.00000,0.10660,2.00000,0: 100.0% -> 97.7%,moderate,,critical,True,Aug vs Oct
+vendorid,feature (categorical),0.00132,,,,,,,,65.02226,0.00000,0.01537,3.00000,1: 17.9% -> 19.0%,none,,-,True,Aug vs Oct
+is_app_dispatched,feature (categorical),0.00345,,,,,,,,172.14911,0.00000,0.02493,2.00000,0: 73.7% -> 71.1%,none,,-,True,Aug vs Oct
+prediction,prediction,0.00046,0.00726,0.01023,0.09015,17.10246,17.05400,14.59050,14.55786,,,,,,none,-,,True,Aug vs Oct
+target (actual duration),target,0.01857,0.05514,0.00000,1.65710,17.28427,18.94137,14.40000,15.78333,,,,,,none,warning,,True,Aug vs Oct

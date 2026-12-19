@@ -1,0 +1,77 @@
+{
+  "blessed": true,
+  "decision": "BLESSED",
+  "champion_MAE": 4.625406830720152,
+  "challenger_MAE": 4.337163604395059,
+  "improvement_pct": 6.231737809757487,
+  "reasons": [],
+  "segment_checks": [
+    {
+      "segment": "pu_borough",
+      "value": "Brooklyn",
+      "n": 1929.0,
+      "champion_MAE": 6.925905847790772,
+      "challenger_MAE": 6.256478872021398,
+      "change_pct": -9.665551199817546
+    },
+    {
+      "segment": "pu_borough",
+      "value": "Manhattan",
+      "n": 49746.0,
+      "champion_MAE": 4.18335241345985,
+      "challenger_MAE": 3.915220191226452,
+      "change_pct": -6.4095059591605885
+    },
+    {
+      "segment": "pu_borough",
+      "value": "Queens",
+      "n": 4592.0,
+      "champion_MAE": 8.06278536445854,
+      "challenger_MAE": 7.684355259620823,
+      "change_pct": -4.693540603299073
+    },
+    {
+      "segment": "hour_band",
+      "value": "am_peak",
+      "n": 7434.0,
+      "champion_MAE": 4.605688575054343,
+      "challenger_MAE": 4.247935589081299,
+      "change_pct": -7.767633007379837
+    },
+    {
+      "segment": "hour_band",
+      "value": "evening",
+      "n": 13837.0,
+      "champion_MAE": 4.349857369535815,
+      "challenger_MAE": 4.147779356398137,
+      "change_pct": -4.645623889944761
+    },
+    {
+      "segment": "hour_band",
+      "value": "midday",
+      "n": 16122.0,
+      "champion_MAE": 5.057454002649996,
+      "challenger_MAE": 4.661043916557807,
+      "change_pct": -7.838135272895785
+    },
+    {
+      "segment": "hour_band",
+      "value": "night",
+      "n": 6049.0,
+      "champion_MAE": 3.692512336862267,
+      "challenger_MAE": 3.626302116470374,
+      "change_pct": -1.7930940874839596
+    },
+    {
+      "segment": "hour_band",
+      "value": "pm_peak",
+      "n": 13230.0,
+      "champion_MAE": 4.824724872634036,
+      "challenger_MAE": 4.515714900929035,
+      "change_pct": -6.404716949928336
+    }
+  ],
+  "evaluation_window": "2026-10-15 to 2026-10-31 (56,672 trips, after the trigger batch W2)",
+  "champion_bias_min": -1.7899201267293037,
+  "challenger_bias_min": -0.8207185547745427
+}

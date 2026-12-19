@@ -1,0 +1,9 @@
+variant,model,month,split,MAE_min,RMSE_min,R2,MedianAE_min,within_5min_pct
+main,FLAML catboost,2026-08,train (5-fold CV),3.9600,,,,
+main,FLAML catboost,2026-08,train (in-sample),3.8566,5.8178,0.7724,2.7650,75.3720
+main,FLAML catboost,2026-09,validation,4.7296,7.4874,0.6953,3.0949,69.2110
+baseline,route median duration,2026-09,validation,5.5969,9.0686,0.5530,3.3583,64.7340
+baseline,global median duration,2026-09,validation,9.4261,14.2655,-0.1062,6.5667,38.6000
+main,FLAML catboost,2026-10,future test,4.6656,7.2171,0.7037,3.0716,69.2260
+baseline,route median duration,2026-10,future test,5.6072,8.8601,0.5535,3.4333,63.6910
+baseline,global median duration,2026-10,future test,9.4493,14.0315,-0.1199,6.6333,38.4580
