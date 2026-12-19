@@ -83,3 +83,23 @@ def test_rising_invalid_rate_investigates_data_before_retraining():
                    dq_warnings=["invalid-row rate 9% is 1.7x the reference: investigate data quality"]), st, BASE, PARAMS)
     assert d["level"] == "INVESTIGATE"
     assert st.bias_streak == 1  # labels from a suspect batch do not push towards retraining
+
+
+# --- Challenger evaluation window (monitor.evaluation_batches) ---------------------------------
+from monitor import evaluation_batches  # noqa: E402
+
+WEEKS = [("2026-10-01", "2026-10-07"), ("2026-10-08", "2026-10-14"),
+         ("2026-10-15", "2026-10-21"), ("2026-10-22", "2026-10-31")]
+
+
+def test_rejected_batch_after_trigger_is_left_out_of_challenger_evaluation():
+    # trigger at W2, W3 rejected by the data contract -> the challenger is judged on W4 only
+    assert evaluation_batches(WEEKS, retrain_at=2, rejected={3}) == [WEEKS[3]]
+    # without a rejection, every batch after the trigger is used
+    assert evaluation_batches(WEEKS, retrain_at=2, rejected=set()) == WEEKS[2:]
+
+
+def test_no_challenger_comparison_when_no_usable_batch_remains():
+    assert evaluation_batches(WEEKS, retrain_at=2, rejected={3, 4}) == []
+    assert evaluation_batches(WEEKS, retrain_at=4, rejected=set()) == []    # trigger in the last week
+    assert evaluation_batches(WEEKS, retrain_at=None, rejected=set()) == []  # no retraining recommended

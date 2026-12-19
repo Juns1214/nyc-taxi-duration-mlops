@@ -47,6 +47,14 @@ def init_registry(specs, params) -> dict:
     return reg
 
 
+def evaluation_batches(batches: list, retrain_at: int | None, rejected: set) -> list:
+    """Batches used to judge the challenger: those AFTER the trigger batch that passed the data contract.
+    Batch numbers start at 1. Returns [] when no retraining was recommended or no usable batch is left."""
+    if retrain_at is None:
+        return []
+    return [b for j, b in enumerate(batches, 1) if j > retrain_at and j not in rejected]
+
+
 def week_slice(df: pd.DataFrame, start: str, end: str, col: str = PICKUP) -> pd.DataFrame:
     lo, hi = pd.Timestamp(start), pd.Timestamp(end) + pd.Timedelta(days=1)
     return df[(df[col] >= lo) & (df[col] < hi)]
@@ -180,7 +188,7 @@ def main() -> int:
     # would be compared against the wrong model and could overwrite approved files, so the step is skipped.
     champ_entry = registry["versions"][registry["champion"]]
     replay_is_valid = champ_entry["model_file"] == "pipeline_output/models/main.pkl"
-    eval_batches = [b for j, b in enumerate(batches, 1) if retrain_at is not None and j > retrain_at and j not in rejected]
+    eval_batches = evaluation_batches(batches, retrain_at, rejected)
     if retrain_at is not None and not replay_is_valid:
         msg = (f"Registered champion is {registry['champion']} ({champ_entry['estimator']}), not the v1 model replayed here. "
                "No challenger trained and no approval request written; the earlier decision stands.")
