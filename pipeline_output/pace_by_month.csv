@@ -1,0 +1,4 @@
+month,n,mean_duration_min,mean_metered_distance_mi,aggregate_min_per_mile,median_min_per_mile
+2026-08,100000,17.2843,3.7587,4.5985,6.0784
+2026-09,100000,18.7703,3.6988,5.0747,6.5752
+2026-10,100000,18.9414,3.6999,5.1194,6.6798

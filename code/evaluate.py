@@ -180,6 +180,38 @@ def figures(seg: pd.DataFrame, preds: dict, out_dir) -> list[str]:
 
 
 # ---------------------------------------------------------------- main
+def pace_tables(preds: dict, ref_month: str, min_route_trips: int = 30) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Post-trip analysis of how fast trips were, per month. Uses the METERED distance, which is never a
+    model feature; it is used here only to describe what changed.
+      aggregate_min_per_mile = total minutes / total metered miles
+      median_min_per_mile    = median over trips of (duration minutes / metered miles)
+    Route-controlled view: for each pick-up -> drop-off zone pair with >= min_route_trips trips in BOTH the
+    reference month and the later month, the % change in median duration. This separates 'the same routes
+    took longer' from 'a different mix of routes'."""
+    pace = pd.DataFrame([{
+        "month": m, "n": len(d), "mean_duration_min": d["y_true"].mean(),
+        "mean_metered_distance_mi": d["trip_distance"].mean(),
+        "aggregate_min_per_mile": d["y_true"].sum() / d["trip_distance"].sum(),
+        "median_min_per_mile": (d["y_true"] / d["trip_distance"]).median()} for m, d in preds.items()])
+    keys = ["pulocationid", "dolocationid"]
+    ref = preds[ref_month].groupby(keys)["y_true"].agg(["median", "size"])
+    rows = []
+    for m, d in preds.items():
+        if m == ref_month:
+            continue
+        j = pd.merge(ref, d.groupby(keys)["y_true"].agg(["median", "size"]), left_index=True, right_index=True,
+                     how="inner", suffixes=("_ref", "_new"))
+        j = j[(j["size_ref"] >= min_route_trips) & (j["size_new"] >= min_route_trips)]
+        change = 100 * (j["median_new"] / j["median_ref"] - 1)
+        rows.append({"comparison": f"{ref_month} vs {m}", "routes_compared": len(j),
+                     "trips_covered_new_month": int(j["size_new"].sum()),
+                     "median_route_change_pct": change.median(),
+                     "trip_weighted_mean_change_pct": float(np.average(change, weights=j["size_new"])),
+                     "share_of_routes_slower_pct": 100 * (change > 0).mean(),
+                     "min_trips_per_route_each_month": min_route_trips})
+    return pace, pd.DataFrame(rows)
+
+
 def main() -> int:
     params = load_params()
     out, specs = output_dir(params), specs_dir(params)
@@ -229,6 +261,11 @@ def main() -> int:
         lk["optimism_pct"] = 100 * (1 - lk["leakage_demo_MAE"] / lk["main_MAE"])
         lk.to_csv(out / "leakage_comparison.csv", index=False, float_format="%.4f")
 
+    # 6. Post-trip pace analysis (metered distance used only here, never as a feature)
+    pace, route_change = pace_tables(preds, months["reference"])
+    pace.to_csv(out / "pace_by_month.csv", index=False, float_format="%.4f")
+    route_change.to_csv(out / "route_duration_change.csv", index=False, float_format="%.4f")
+
     figs = figures(seg, preds, out / "figures")
 
     # ---- console summary
@@ -245,6 +282,9 @@ def main() -> int:
         print(f"\nMAE by {s}:\n{p.to_string()}")
     if leak_rows:
         print("\nLeakage comparison (same trips):\n" + lk.round(3).to_string(index=False))
+    print("\nPace by month (post-trip analysis; metered distance is not a model feature):\n"
+          + pace.round(2).to_string(index=False))
+    print("\nSame routes, median duration change vs reference month:\n" + route_change.round(1).to_string(index=False))
     print(f"\nValidation baseline for the trigger: MAE {val['MAE_min']:.3f} "
           f"(95% CI {val['MAE_ci_low']:.3f}-{val['MAE_ci_high']:.3f}) -> specs/validation_baseline.json")
     print(f"Figures: {figs}")
