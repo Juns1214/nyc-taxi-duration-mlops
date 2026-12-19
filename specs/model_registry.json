@@ -13,7 +13,7 @@
       "approved_by": "initial deployment"
     },
     "v2": {
-      "model_file": "pipeline_output/models/challenger.pkl",
+      "model_file": "pipeline_output/models/v2_lgbm.pkl",
       "estimator": "lgbm",
       "trained_on": [
         "2026-08",
@@ -23,7 +23,8 @@
       "status": "champion",
       "registered_utc": "2026-12-16T13:45:42+00:00",
       "approved_by": "Chong Jun Wei",
-      "approval_reason": "Bias halved, MAE improved, no segment worse"
+      "approval_reason": "Bias halved, MAE improved, no segment worse",
+      "note": "copied from challenger.pkl (written 2026-12-16T13:09:46Z, before approval) on 2026-12-19"
     }
   }
 }

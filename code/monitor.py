@@ -126,10 +126,20 @@ def main() -> int:
     schema = file_schema(month_file(params, prod_m))
     state, log, perf_rows, drift_rows = TriggerState(), [], [], []
     retrain_at = None
+    rejected = set()  # batches that failed the data contract: logged, but never scored or used for evaluation
     for i, (start, end) in enumerate(batches, 1):
         name = f"W{i}"
         dq = validate_batch(week_slice(raw, start, end), schema, contract, prod_m, params)
         dq.pop("_valid_mask", None)
+        if dq["status"] == "REJECT":
+            d = decide({"dq_status": "REJECT", "dq_reasons": dq.get("reject_reasons", [])}, state, baseline, params)
+            rejected.add(i)
+            log.append({"timestamp_utc": now(), "batch": name, "window": f"{start} to {end}", "trips_scored": 0,
+                        "invalid_rate_pct": round(100 * dq.get("invalid_rate", float("nan")), 3),
+                        "dq_status": dq["status"], **d})
+            print(f"{name} {start}..{end}: {d['level']:<20} batch excluded (not scored, no weekly drift, no evaluation) | "
+                  + "; ".join(d["reasons"]))
+            continue  # later batches are still processed
         wk = week_slice(prod, start, end, "pickup_datetime")
         dt = drift_table(ref, wk, params).assign(batch=name)
         drift_rows.append(dt)
@@ -165,23 +175,36 @@ def main() -> int:
     del raw
 
     # 3. Challenger -> BLESSED gate (later batches only) -> approval request
-    if retrain_at is not None and retrain_at < len(batches):
+    # This replay is a retrospective simulation of October against v1 (the original model, main.pkl).
+    # Guard, checked BEFORE any retraining: if the registry already holds a newer champion, a new challenger
+    # would be compared against the wrong model and could overwrite approved files, so the step is skipped.
+    champ_entry = registry["versions"][registry["champion"]]
+    replay_is_valid = champ_entry["model_file"] == "pipeline_output/models/main.pkl"
+    eval_batches = [b for j, b in enumerate(batches, 1) if retrain_at is not None and j > retrain_at and j not in rejected]
+    if retrain_at is not None and not replay_is_valid:
+        msg = (f"Registered champion is {registry['champion']} ({champ_entry['estimator']}), not the v1 model replayed here. "
+               "No challenger trained and no approval request written; the earlier decision stands.")
+        print("\n" + msg)
+        log.append({"timestamp_utc": now(), "batch": f"after W{retrain_at}", "level": "CHALLENGER_SKIPPED",
+                    "action": "Retrospective v1 replay: champion already replaced", "reasons": [msg], "notes": []})
+    elif retrain_at is not None and eval_batches:
         if not (args.reuse_challenger and (out / "predictions" / f"pred_challenger_{prod_m}.parquet").exists()):
             from retrain import train_challenger
             info = train_challenger(params, args.challenger_budget)
         else:
             info = read_json(specs / "best_config_challenger.json")
             print("Reusing existing challenger:", info["best_estimator"])
-        window = batches[retrain_at:]
-        lo, hi = window[0][0], window[-1][1]
-        champ = add_segments(week_slice(prod, lo, hi, "pickup_datetime"), params)
+        lo, hi = eval_batches[0][0], eval_batches[-1][1]
+        champ = add_segments(pd.concat([week_slice(prod, a, b, "pickup_datetime") for a, b in eval_batches]), params)
         chal_all = P(prod_m, "challenger")
         chal = add_segments(chal_all[chal_all["row_id"].isin(champ["row_id"])], params)
         champ = champ.sort_values("row_id").reset_index(drop=True)
         chal = chal.sort_values("row_id").reset_index(drop=True)
         assert (champ["row_id"].to_numpy() == chal["row_id"].to_numpy()).all()
         result = bless(champ, chal, params)
-        result["evaluation_window"] = f"{lo} to {hi} ({len(champ):,} trips, after the trigger batch W{retrain_at})"
+        excl = sorted(j for j in rejected if j > retrain_at)
+        result["evaluation_window"] = (f"{lo} to {hi} ({len(champ):,} trips, after the trigger batch W{retrain_at}"
+                                       + (f"; rejected batches excluded: {', '.join(f'W{j}' for j in excl)}" if excl else "") + ")")
         result["champion_bias_min"] = float((champ["y_pred"] - champ["y_true"]).mean())
         result["challenger_bias_min"] = float((chal["y_pred"] - chal["y_true"]).mean())
         write_json(result, out / "bless_result.json")

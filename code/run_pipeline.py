@@ -50,7 +50,8 @@ def main() -> int:
         "monitor": [py, "code/monitor.py"] + (["--reuse-challenger"] if args.reuse_challenger else [])
                    + (["--challenger-budget", str(args.challenger_budget)] if args.challenger_budget else []),
     }
-    summary = {"started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "stages": []}
+    summary = {"started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+               "args": vars(args), "stages": []}
     for stage in STAGES[STAGES.index(args.start):]:
         print(f"\n{'=' * 70}\nSTAGE: {stage}\n{'=' * 70}", flush=True)
         if stage == "train" and champion_exists and not args.retrain_champion:

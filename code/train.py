@@ -212,10 +212,12 @@ def main() -> int:
                            "train_month": ref, "train_rows": len(X_tr), "n_features": X_tr.shape[1], "seed": seed})
         mlflow.log_params({f"cfg_{k}": v for k, v in (best_cfg or {}).items()})
         for _, r in mt[mt["variant"] == variant].iterrows():
-            tag = r["split"].split(" ")[0]
+            # own name ('tag' must keep pointing at metrics_{tag}.csv); CV and in-sample get distinct prefixes
+            split_key = {"train (5-fold CV)": "train_cv", "train (in-sample)": "train_in_sample",
+                         "future test": "future"}.get(r["split"], r["split"].split(" ")[0])
             for k in ("MAE_min", "RMSE_min", "R2", "within_5min_pct"):
                 if k in r and pd.notna(r[k]):
-                    mlflow.log_metric(f"{tag}_{k}", float(r[k]))
+                    mlflow.log_metric(f"{split_key}_{k}", float(r[k]))
         for p in (out / f"metrics_{tag}.csv", out / f"automl_leaderboard_{variant}.csv",
                   specs / f"best_config_{variant}.json", model_path):
             if p.exists():

@@ -10,5 +10,15 @@
     "champion_MAE": 4.625406830720152,
     "previous_champion": "v1",
     "new_champion": "v2"
+  },
+  {
+    "timestamp_utc": "2026-12-19T14:48:50+00:00",
+    "decision": "reject",
+    "reviewer": "Chong Jun Wei",
+    "reason": "Invalid comparison: challenger evaluated against v1 while the registry records v2 as champion; the 16 Dec approval of v2 stands",
+    "challenger": "lgbm",
+    "bless": "BLESSED",
+    "challenger_MAE": 4.337163604395059,
+    "champion_MAE": 4.625406830720152
   }
 ]

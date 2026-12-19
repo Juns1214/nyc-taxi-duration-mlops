@@ -59,6 +59,17 @@ Example (Windows): `docker run --rm -v "C:\Users\<you>\Downloads\MLOps Assignmen
 Each stage can also be run on its own (`code/data_stage.py`, `train.py`, `evaluate.py`, `monitor.py`).
 `notebooks/results_walkthrough.ipynb` reads the saved outputs and walks through the evidence for Parts A to E.
 
+### How monitoring, retraining and approval behave
+- **October replay is a retrospective simulation against v1** (the original model, `models/main.pkl`).
+  Once the registry holds a newer champion, `monitor.py` still reports drift and performance but skips
+  challenger training and writes no new approval request, so it never compares against the wrong model.
+- **A rejected batch** (data contract REJECT) is logged and excluded from scoring, weekly drift and the
+  challenger's evaluation window; later weeks are still processed. The month-level drift overview
+  (`drift_month_level.csv`, `psi_aug_vs_oct.png`) is descriptive and covers the full October sample.
+- **Approved models are kept in their own file** (`models/v{n}_{estimator}.pkl`, e.g. `v2_lgbm.pkl`);
+  `challenger.pkl` is only a working file that the next retrain overwrites.
+- `run_summary.json` records the options each run was started with.
+
 ## Status
 - [x] Step 1: environment and configuration
 - [x] Step 2: data contract and validation (`python code\data_stage.py`, `python -m pytest`)

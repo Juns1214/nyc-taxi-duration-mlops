@@ -1,5 +1,11 @@
 {
-  "started_utc": "2026-12-19T10:08:31+00:00",
+  "started_utc": "2026-12-19T15:00:55+00:00",
+  "args": {
+    "start": "tests",
+    "retrain_champion": false,
+    "reuse_challenger": true,
+    "challenger_budget": null
+  },
   "stages": [
     {
       "stage": "tests",
@@ -9,7 +15,7 @@
     {
       "stage": "data",
       "status": "ok",
-      "seconds": 11.7
+      "seconds": 12.7
     },
     {
       "stage": "train",
@@ -18,12 +24,12 @@
     {
       "stage": "evaluate",
       "status": "ok",
-      "seconds": 8.8
+      "seconds": 8.4
     },
     {
       "stage": "monitor",
       "status": "ok",
-      "seconds": 78.3
+      "seconds": 74.9
     }
   ],
   "decisions": [
@@ -31,8 +37,8 @@
     "W2=RETRAIN_RECOMMENDED",
     "W3=RETRAIN_RECOMMENDED",
     "W4=RETRAIN_RECOMMENDED",
-    "after W2=CHALLENGER_EVALUATED"
+    "after W2=CHALLENGER_SKIPPED"
   ],
-  "approval_status": "PENDING_HUMAN_APPROVAL",
+  "approval_status": "REJECTED",
   "result": "completed"
 }

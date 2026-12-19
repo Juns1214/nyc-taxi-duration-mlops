@@ -1,6 +1,6 @@
 {
   "created_utc": "2026-12-19T10:10:09+00:00",
-  "status": "PENDING_HUMAN_APPROVAL",
+  "status": "REJECTED",
   "trigger": {
     "timestamp_utc": "2026-12-19T10:10:01+00:00",
     "batch": "W2",
@@ -83,5 +83,15 @@
     "Is the improvement large enough to justify replacing the current model?",
     "Does any important segment (borough, hour band) get worse?"
   ],
-  "how_to_respond": "python code/approve.py --decision approve|reject --reviewer \"Name\" --reason \"...\""
+  "how_to_respond": "python code/approve.py --decision approve|reject --reviewer \"Name\" --reason \"...\"",
+  "decision": {
+    "timestamp_utc": "2026-12-19T14:48:50+00:00",
+    "decision": "reject",
+    "reviewer": "Chong Jun Wei",
+    "reason": "Invalid comparison: challenger evaluated against v1 while the registry records v2 as champion; the 16 Dec approval of v2 stands",
+    "challenger": "lgbm",
+    "bless": "BLESSED",
+    "challenger_MAE": 4.337163604395059,
+    "champion_MAE": 4.625406830720152
+  }
 }

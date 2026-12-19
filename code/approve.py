@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import sys
 from datetime import datetime, timezone
 
@@ -63,8 +64,16 @@ def main() -> int:
               "challenger_MAE": b["challenger_MAE"], "champion_MAE": b["champion_MAE"]}
     if args.decision == "approve":
         new_v = f"v{len(reg['versions']) + 1}"
+        # challenger.pkl is a working file that the next retrain overwrites, so the approved model is copied
+        # to its own versioned file and the registry points there.
+        src = out / "models" / "challenger.pkl"
+        if not src.exists():
+            print("Refused: pipeline_output/models/challenger.pkl not found.")
+            return 1
+        dst = out / "models" / f"{new_v}_{req['challenger']['best_estimator']}.pkl"
+        shutil.copy2(src, dst)
         reg["versions"][reg["champion"]]["status"] = "archived"
-        reg["versions"][new_v] = {"model_file": "pipeline_output/models/challenger.pkl",
+        reg["versions"][new_v] = {"model_file": f"pipeline_output/models/{dst.name}",
                                   "estimator": req["challenger"]["best_estimator"],
                                   "trained_on": req["challenger"]["training_months"],
                                   "cv_MAE_min": req["challenger"]["cv_MAE_min"], "status": "champion",

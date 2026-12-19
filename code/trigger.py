@@ -1,7 +1,7 @@
 """Retraining trigger: turns one batch's signals into a decision. Pure logic, no I/O, so it is unit-tested.
 
 Levels (highest wins):
-  REJECT_BATCH         data contract failed            -> stop, data-quality alert, NEVER retrain on this batch
+  REJECT_BATCH         data contract failed            -> stop processing this batch, data-quality alert, NEVER score or retrain on it
   INVESTIGATE (data)   invalid-row rate rising         -> check data quality first; batch labels not counted
   RETRAIN_RECOMMENDED  labelled performance degraded   -> train challenger -> BLESSED gate -> human approval
                        for N consecutive batches
@@ -26,7 +26,7 @@ def decide(signals: dict, state: TriggerState, baseline: dict, params: dict) -> 
 
     # Level 0: data contract
     if signals["dq_status"] == "REJECT":
-        return {"level": "REJECT_BATCH", "action": "Stop pipeline; raise data-quality alert; exclude batch",
+        return {"level": "REJECT_BATCH", "action": "Stop processing this batch; raise data-quality alert; exclude it from scoring, weekly drift and evaluation",
                 "reasons": signals.get("dq_reasons", []), "notes": ["streaks unchanged: batch not usable"],
                 "mae_streak": state.mae_streak, "bias_streak": state.bias_streak}
     if signals.get("dq_investigate"):
