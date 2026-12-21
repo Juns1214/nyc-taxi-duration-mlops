@@ -1,20 +1,34 @@
 # NYC Taxi Trip-Duration: AutoML-Assisted MLOps Pipeline
 
-MAI5023 MLOps, Assignment 2. Predicts yellow-taxi trip duration (minutes) at booking time,
+MAI5023 MLOps, Assignment 2. Predicts yellow-taxi trip duration (minutes) once the pick-up and
+drop-off zones are known (at request for app/e-hail trips, at pick-up for street hails),
 validates each new data batch, monitors drift and decides whether to monitor, investigate
 or retrain, with a human approval step before any model is promoted.
 
 ## Folder structure
 ```
-code/              pipeline stages (ingest, validate, features, train, evaluate, drift, trigger)
-tests/             pytest data-contract and feature tests
-configs/params.yaml  every setting and threshold
-specs/             data contract (schema.json) built from the reference month
-pipeline_output/   tables, figures and decision_log.json produced by each run
-notebooks/         results walkthrough
-prompts/           AI-use log for the declaration
+code/                  pipeline stages, one script each (see "Running the pipeline")
+tests/                 pytest: data contract, features, evaluation, trigger (33 tests)
+configs/params.yaml    every setting and threshold, in one place
+specs/                 data contract, validation baseline, best AutoML configs, route lookups, model registry
+pipeline_output/
+  01_data_quality/     data-contract report per month + summary table
+  02_training/         FLAML logs, AutoML leaderboards, metrics, route-lookup coverage
+  03_evaluation/       metrics with bootstrap CIs, model tests, segment errors, leakage, pace tables
+  04_monitoring/       month-level and weekly drift, A/A noise floor, weekly performance, decision log
+  05_governance/       BLESS result, approval requests (current + archived), approvals log
+  evidence/            fault injection, refit check, first (uncapped) AutoML search
+  figures/             all PNG charts
+  models/ predictions/ samples/   binary files, not on GitHub (rebuilt by the pipeline)
+  run_summary.json     stages, options and decisions of the latest run
+docs/                  pipeline diagram
+notebooks/             results walkthrough (reads saved outputs only)
+prompts/               AI-use log for the declaration
 ```
 Raw data (parquet + zone lookup) stays one level up, in the assignment folder.
+The folder names under `pipeline_output/` are defined once, in `code/common.py` (`OUTPUT_FOLDERS`).
+
+![Pipeline](docs/pipeline_diagram.png)
 
 ## Data (not included; public TLC files)
 Place these files in the folder ABOVE `nyc-taxi-mlops/`:
@@ -65,10 +79,12 @@ Each stage can also be run on its own (`code/data_stage.py`, `train.py`, `evalua
   challenger training and writes no new approval request, so it never compares against the wrong model.
 - **A rejected batch** (data contract REJECT) is logged and excluded from scoring, weekly drift and the
   challenger's evaluation window; later weeks are still processed. The month-level drift overview
-  (`drift_month_level.csv`, `psi_aug_vs_oct.png`) is descriptive and covers the full October sample.
+  (`04_monitoring/drift_month_level.csv`, `figures/psi_aug_vs_oct.png`) is descriptive and covers the full October sample.
 - **Approved models are kept in their own file** (`models/v{n}_{estimator}.pkl`, e.g. `v2_lgbm.pkl`);
   `challenger.pkl` is only a working file that the next retrain overwrites.
 - `run_summary.json` records the options each run was started with.
+- `train.py --refit` re-fits the saved best configuration and writes only its metrics to
+  `evidence/refit_check/`, to show that training is reproducible (it matched the original exactly).
 
 ## Status
 - [x] Step 1: environment and configuration
@@ -76,4 +92,5 @@ Each stage can also be run on its own (`code/data_stage.py`, `train.py`, `evalua
 - [x] Step 3: features and FLAML training (`python code\train.py`, `--leakage-demo`, `--refit`)
 - [x] Step 4: evaluation and error analysis (`python code\evaluate.py`)
 - [x] Step 5: drift monitoring and retraining trigger (`python code\monitor.py`, then `python code\approve.py`)
-- [ ] Step 6: report and diagram
+- [x] Step 6: pipeline diagram (`docs/pipeline_diagram.png`)
+- [ ] Step 7: report and AI-use declaration

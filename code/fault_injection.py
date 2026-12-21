@@ -10,7 +10,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from common import load_params, month_file, output_dir, read_json, specs_dir
+from common import load_params, month_file, out_path, read_json, specs_dir
 from ingest import TARGET, file_schema, read_month
 from monitor import week_slice
 from trigger import TriggerState, decide
@@ -28,7 +28,7 @@ def corrupt_rows(df: pd.DataFrame, share: float, seed: int) -> pd.DataFrame:
 
 def main() -> int:
     params = load_params()
-    out, specs = output_dir(params), specs_dir(params)
+    specs = specs_dir(params)
     month = params["months"]["production"]
     start, end = params["monitoring"]["october_batches"][0]
     contract = read_json(specs / "schema.json")
@@ -61,7 +61,7 @@ def main() -> int:
                      "contract_status": r["status"], "pipeline_decision": d["level"],
                      "reason": "; ".join(r.get("reject_reasons", []) or r.get("warnings", [])) or "-"})
     res = pd.DataFrame(rows)
-    res.to_csv(out / "fault_injection_results.csv", index=False)
+    res.to_csv(out_path(params, "evidence", "fault_injection_results.csv"), index=False)
     with pd.option_context("display.width", 250, "display.max_colwidth", 90):
         print(f"Fault injection on real data: {month} {start}..{end} ({len(week):,} trips), "
               f"reference invalid rate {100 * ref_rate:.2f}%\n")

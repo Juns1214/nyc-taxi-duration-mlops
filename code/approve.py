@@ -10,7 +10,6 @@ Rules enforced in code: a NOT_BLESSED challenger cannot be approved, and every d
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import shutil
 import sys
@@ -18,7 +17,7 @@ from datetime import datetime, timezone
 
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
-from common import ROOT, load_params, output_dir, read_json, specs_dir, write_json
+from common import load_params, out_path, read_json, setup_mlflow, specs_dir, write_json
 
 
 def main() -> int:
@@ -30,8 +29,8 @@ def main() -> int:
     args = ap.parse_args()
 
     params = load_params()
-    out, specs = output_dir(params), specs_dir(params)
-    req_path, reg_path = out / "approval_request.json", specs / "model_registry.json"
+    specs = specs_dir(params)
+    req_path, reg_path = out_path(params, "governance", "approval_request.json"), specs / "model_registry.json"
     if not req_path.exists():
         print("No approval request. The trigger has not recommended retraining.")
         return 1
@@ -66,11 +65,11 @@ def main() -> int:
         new_v = f"v{len(reg['versions']) + 1}"
         # challenger.pkl is a working file that the next retrain overwrites, so the approved model is copied
         # to its own versioned file and the registry points there.
-        src = out / "models" / "challenger.pkl"
+        src = out_path(params, "models", "challenger.pkl")
         if not src.exists():
             print("Refused: pipeline_output/models/challenger.pkl not found.")
             return 1
-        dst = out / "models" / f"{new_v}_{req['challenger']['best_estimator']}.pkl"
+        dst = out_path(params, "models", f"{new_v}_{req['challenger']['best_estimator']}.pkl")
         shutil.copy2(src, dst)
         reg["versions"][reg["champion"]]["status"] = "archived"
         reg["versions"][new_v] = {"model_file": f"pipeline_output/models/{dst.name}",
@@ -84,13 +83,11 @@ def main() -> int:
     req["status"] = "APPROVED" if args.decision == "approve" else "REJECTED"
     req["decision"] = record
     write_json(req, req_path)
-    approvals_path = out / "approvals.json"
+    approvals_path = out_path(params, "governance", "approvals.json")
     approvals = read_json(approvals_path) if approvals_path.exists() else []
     write_json(approvals + [record], approvals_path)
 
-    import mlflow
-    mlflow.set_tracking_uri(f"sqlite:///{(ROOT / 'mlflow.db').as_posix()}")
-    mlflow.set_experiment("nyc-taxi-duration")
+    mlflow = setup_mlflow(params)
     with mlflow.start_run(run_name=f"human-{args.decision}"):
         mlflow.set_tags({"stage": "approval", "decision": args.decision, "reviewer": args.reviewer})
         mlflow.log_params({"reason": args.reason[:250], "challenger": record["challenger"], "bless": record["bless"]})

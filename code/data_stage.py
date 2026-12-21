@@ -11,7 +11,7 @@ import sys
 
 import pandas as pd
 
-from common import load_params, month_file, output_dir, specs_dir, read_json, write_json
+from common import load_params, month_file, out_path, read_json, specs_dir, write_json
 from ingest import file_schema, read_month, sample_valid
 from validate import INVALID_RULES, build_contract, validate_batch
 
@@ -22,8 +22,7 @@ def main() -> int:
     args = ap.parse_args()
 
     params = load_params()
-    out, specs = output_dir(params), specs_dir(params)
-    (out / "samples").mkdir(exist_ok=True)
+    specs = specs_dir(params)
     contract_path = specs / "schema.json"
     months = params["months"]
     ref_month = months["reference"]
@@ -43,11 +42,11 @@ def main() -> int:
         report = validate_batch(df, file_schema(path), contract, month, params)
         valid_mask = report.pop("_valid_mask", None)
         report["role"] = role
-        write_json(report, out / f"data_quality_{month}.json")
+        write_json(report, out_path(params, "data_quality", f"data_quality_{month}.json"))
 
         if report["status"] != "REJECT":
             sample = sample_valid(df, valid_mask, params["sampling"]["rows_per_month"], params["seed"])
-            sample.to_parquet(out / "samples" / f"sample_{month}.parquet", index=False)
+            sample.to_parquet(out_path(params, "samples", f"sample_{month}.parquet"), index=False)
             report["sampled_rows"] = len(sample)
 
         rr = report.get("rule_rates", {})
@@ -76,7 +75,7 @@ def main() -> int:
         del df
 
     summary = pd.DataFrame(rows)
-    summary.to_csv(out / "data_quality_summary.csv", index=False, float_format="%.4f")
+    summary.to_csv(out_path(params, "data_quality", "data_quality_summary.csv"), index=False, float_format="%.4f")
     with pd.option_context("display.width", 200, "display.max_columns", 50, "display.float_format", "{:.3f}".format):
         print(summary.drop(columns=["warnings", "reject_reasons"]).T.to_string())
     for _, r in summary.iterrows():

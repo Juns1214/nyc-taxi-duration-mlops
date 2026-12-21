@@ -13,7 +13,7 @@ os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 import numpy as np
 import pandas as pd
 
-from common import load_params, output_dir, read_json, specs_dir, write_json
+from common import load_params, out_path, read_json, specs_dir, write_json
 
 ROLES = ("reference", "validation", "production")
 SPLIT = {"reference": "train (in-sample)", "validation": "validation", "production": "future test"}
@@ -214,12 +214,12 @@ def pace_tables(preds: dict, ref_month: str, min_route_trips: int = 30) -> tuple
 
 def main() -> int:
     params = load_params()
-    out, specs = output_dir(params), specs_dir(params)
+    specs = specs_dir(params)
     months = {r: params["months"][r] for r in ROLES}
     n_boot, seed = params["evaluation"]["bootstrap_resamples"], params["seed"]
     min_size = params["evaluation"]["min_segment_size"]
 
-    preds = {m: add_segments(pd.read_parquet(out / "predictions" / f"pred_main_{m}.parquet"), params)
+    preds = {m: add_segments(pd.read_parquet(out_path(params, "predictions", f"pred_main_{m}.parquet")), params)
              for m in months.values()}
 
     # 1. Overall metrics with 95% bootstrap confidence intervals
@@ -230,7 +230,7 @@ def main() -> int:
         rows.append({"month": m, "split": SPLIT[role], **summarise(d),
                      **bootstrap_ci(np.abs(err), err ** 2, n_boot, seed)})
     summary = pd.DataFrame(rows)
-    summary.to_csv(out / "eval_overall_with_ci.csv", index=False, float_format="%.4f")
+    summary.to_csv(out_path(params, "evaluation", "eval_overall_with_ci.csv"), index=False, float_format="%.4f")
 
     # 2. Validation baseline used by the retraining trigger (fixed BEFORE October is examined)
     val = summary.set_index("month").loc[months["validation"]]
@@ -240,18 +240,18 @@ def main() -> int:
 
     # 3. Segmented error analysis
     seg = pd.concat([segment_table(preds[m], m, min_size) for m in months.values()], ignore_index=True)
-    seg.to_csv(out / "segment_errors.csv", index=False, float_format="%.4f")
+    seg.to_csv(out_path(params, "evaluation", "segment_errors.csv"), index=False, float_format="%.4f")
 
     # 4. Automated model performance tests
     best = read_json(specs / "best_config_main.json")
-    tests = model_tests(summary, seg, pd.read_csv(out / "metrics_main.csv"), best["cv_MAE_min"],
+    tests = model_tests(summary, seg, pd.read_csv(out_path(params, "training", "metrics_main.csv")), best["cv_MAE_min"],
                         months["validation"], params)
-    tests.to_csv(out / "model_tests.csv", index=False)
+    tests.to_csv(out_path(params, "evaluation", "model_tests.csv"), index=False)
 
     # 5. Leakage comparison on identical trips (if the demo was run)
     leak_rows = []
     for m in (months["validation"], months["production"]):
-        f = out / "predictions" / f"pred_leakage_demo_{m}.parquet"
+        f = out_path(params, "predictions", f"pred_leakage_demo_{m}.parquet")
         if f.exists():
             lk = pd.read_parquet(f)
             leak_rows.append({"month": m, "main_MAE": summarise(preds[m])["MAE_min"],
@@ -259,14 +259,15 @@ def main() -> int:
     if leak_rows:
         lk = pd.DataFrame(leak_rows)
         lk["optimism_pct"] = 100 * (1 - lk["leakage_demo_MAE"] / lk["main_MAE"])
-        lk.to_csv(out / "leakage_comparison.csv", index=False, float_format="%.4f")
+        lk.to_csv(out_path(params, "evaluation", "leakage_comparison.csv"), index=False, float_format="%.4f")
 
     # 6. Post-trip pace analysis (metered distance used only here, never as a feature)
-    pace, route_change = pace_tables(preds, months["reference"])
-    pace.to_csv(out / "pace_by_month.csv", index=False, float_format="%.4f")
-    route_change.to_csv(out / "route_duration_change.csv", index=False, float_format="%.4f")
+    pace, route_change = pace_tables(preds, months["reference"],
+                                     params["features"]["route_lookup"]["min_trips_route"])
+    pace.to_csv(out_path(params, "evaluation", "pace_by_month.csv"), index=False, float_format="%.4f")
+    route_change.to_csv(out_path(params, "evaluation", "route_duration_change.csv"), index=False, float_format="%.4f")
 
-    figs = figures(seg, preds, out / "figures")
+    figs = figures(seg, preds, out_path(params, "figures"))
 
     # ---- console summary
     pd.set_option("display.width", 200)

@@ -6,3 +6,4 @@ mlartifacts/
 .pytest_cache/
 pipeline_output/**/*.parquet
 pipeline_output/models/
+_to_delete/

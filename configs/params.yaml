@@ -10,7 +10,7 @@ paths:
   zone_lookup: "../taxi_zone_lookup.csv"
   specs_dir: "specs"
   output_dir: "pipeline_output"
-  mlflow_uri: "sqlite:///mlflow.db"
+  mlflow_uri: "sqlite:///mlflow.db"      # relative path = inside this project folder
 
 months:
   reference: "2026-08"                   # training data and baseline distributions
@@ -62,9 +62,6 @@ automl:
     learning_rate_max: 0.2
     n_estimators: 2000
 
-leakage_demo:
-  enabled: true                          # same pipeline + actual trip_distance; NOT deployable
-
 evaluation:
   bootstrap_resamples: 1000
   hour_bands:                            # [start_hour, end_hour) labels used for error analysis
@@ -112,8 +109,8 @@ trigger:
     prediction_psi_ge: 0.10              # used while labels are not yet available
   retrain_recommended:
     mae_relative_increase_ge: 0.10       # vs September (validation) baseline
-    mae_above_bootstrap_ci: 0.95         # and above the upper bound of Sep's 95% bootstrap CI
-    bootstrap_resamples: 1000
+    # ...and the MAE must also be above the upper bound of September's 95% bootstrap CI
+    # (the CI comes from evaluation.bootstrap_resamples, saved in specs/validation_baseline.json)
     consecutive_batches: 2
     max_abs_bias_min: 1.0                # concept-drift rule: |mean(pred - actual)| > 1 min on
                                          # 2 consecutive labelled batches. Added after the Aug-vs-Sep
@@ -129,4 +126,3 @@ bless_gate:                              # automated; a human approves promotion
   challenger_must_beat_champion_mae: true
   max_segment_degradation: 0.10
   segments: [pu_borough, hour_band]
-  challenger_training_months: ["2026-08", "2026-09"]

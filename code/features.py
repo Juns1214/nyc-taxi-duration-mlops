@@ -1,4 +1,6 @@
-"""Feature stage: pre-trip features only (everything here is known when a trip is booked).
+"""Feature stage: pre-trip features only. Prediction point: once the pick-up and drop-off zones are known
+(at request time for app/e-hail trips; at pick-up for street hails, once the rider states the destination).
+Everything here is known at that point.
 
 route_median_distance replaces the metered trip_distance, which is only known AFTER the trip.
 It is the median metered distance of HISTORICAL trips on the same pickup->dropoff route, built from

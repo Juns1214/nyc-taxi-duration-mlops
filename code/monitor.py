@@ -10,7 +10,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 from datetime import datetime, timezone
@@ -20,7 +19,7 @@ os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 import numpy as np
 import pandas as pd
 
-from common import load_params, month_file, output_dir, read_json, specs_dir, write_json
+from common import load_params, month_file, out_path, read_json, specs_dir, write_json
 from drift import CATEGORICAL, NUMERIC, aa_noise_floor, drift_table
 from evaluate import add_segments, bless, bootstrap_ci
 from ingest import PICKUP, file_schema, read_month
@@ -109,7 +108,7 @@ def main() -> int:
     args = ap.parse_args()
 
     params = load_params()
-    out, specs = output_dir(params), specs_dir(params)
+    specs = specs_dir(params)
     m = params["months"]
     ref_m, val_m, prod_m = m["reference"], m["validation"], m["production"]
     contract = read_json(specs / "schema.json")
@@ -117,17 +116,17 @@ def main() -> int:
     registry = init_registry(specs, params)
     seed = params["seed"]
 
-    P = lambda month, v="main": pd.read_parquet(out / "predictions" / f"pred_{v}_{month}.parquet")
+    P = lambda month, v="main": pd.read_parquet(out_path(params, "predictions", f"pred_{v}_{month}.parquet"))
     ref, val, prod = P(ref_m), P(val_m), P(prod_m)
 
     # 1. Month-level drift (analysis) and the A/A noise floor (false-alarm evidence)
     month_drift = pd.concat([drift_table(ref, val, params).assign(comparison="Aug vs Sep"),
                              drift_table(ref, prod, params).assign(comparison="Aug vs Oct")], ignore_index=True)
-    month_drift.to_csv(out / "drift_month_level.csv", index=False, float_format="%.5f")
+    month_drift.to_csv(out_path(params, "monitoring", "drift_month_level.csv"), index=False, float_format="%.5f")
     batches = params["monitoring"]["october_batches"]
     batch_size = int(np.median([len(week_slice(prod, a, b, "pickup_datetime")) for a, b in batches]))
     aa = aa_noise_floor(ref, params, batch_size, params["drift"]["aa_test_repeats"], seed)
-    aa.to_csv(out / "drift_aa_noise_floor.csv", index=False, float_format="%.5f")
+    aa.to_csv(out_path(params, "monitoring", "drift_aa_noise_floor.csv"), index=False, float_format="%.5f")
 
     # 2. Replay the production month batch by batch
     raw = read_month(month_file(params, prod_m))
@@ -178,8 +177,8 @@ def main() -> int:
             retrain_at = i
 
     perf_df = pd.DataFrame(perf_rows)
-    perf_df.to_csv(out / "monitoring_weekly_performance.csv", index=False, float_format="%.4f")
-    pd.concat(drift_rows, ignore_index=True).to_csv(out / "drift_weekly.csv", index=False, float_format="%.5f")
+    perf_df.to_csv(out_path(params, "monitoring", "monitoring_weekly_performance.csv"), index=False, float_format="%.4f")
+    pd.concat(drift_rows, ignore_index=True).to_csv(out_path(params, "monitoring", "drift_weekly.csv"), index=False, float_format="%.5f")
     del raw
 
     # 3. Challenger -> BLESSED gate (later batches only) -> approval request
@@ -196,7 +195,7 @@ def main() -> int:
         log.append({"timestamp_utc": now(), "batch": f"after W{retrain_at}", "level": "CHALLENGER_SKIPPED",
                     "action": "Retrospective v1 replay: champion already replaced", "reasons": [msg], "notes": []})
     elif retrain_at is not None and eval_batches:
-        if not (args.reuse_challenger and (out / "predictions" / f"pred_challenger_{prod_m}.parquet").exists()):
+        if not (args.reuse_challenger and out_path(params, "predictions", f"pred_challenger_{prod_m}.parquet").exists()):
             from retrain import train_challenger
             info = train_challenger(params, args.challenger_budget)
         else:
@@ -215,7 +214,7 @@ def main() -> int:
                                        + (f"; rejected batches excluded: {', '.join(f'W{j}' for j in excl)}" if excl else "") + ")")
         result["champion_bias_min"] = float((champ["y_pred"] - champ["y_true"]).mean())
         result["challenger_bias_min"] = float((chal["y_pred"] - chal["y_true"]).mean())
-        write_json(result, out / "bless_result.json")
+        write_json(result, out_path(params, "governance", "bless_result.json"))
         request = {
             "created_utc": now(), "status": "PENDING_HUMAN_APPROVAL",
             "trigger": log[retrain_at - 1], "challenger": info, "bless": {k: v for k, v in result.items() if k != "segment_checks"},
@@ -228,12 +227,12 @@ def main() -> int:
             ],
             "how_to_respond": "python code/approve.py --decision approve|reject --reviewer \"Name\" --reason \"...\"",
         }
-        req_path = out / "approval_request.json"
+        req_path = out_path(params, "governance", "approval_request.json")
         if req_path.exists():
             old = read_json(req_path)
             if old.get("status") != "PENDING_HUMAN_APPROVAL":  # keep decided requests as an audit trail
                 stamp = old.get("decision", {}).get("timestamp_utc", now()).replace(":", "").replace("-", "")
-                write_json(old, out / f"approval_request_{old['status'].lower()}_{stamp}.json")
+                write_json(old, out_path(params, "governance", f"approval_request_{old['status'].lower()}_{stamp}.json"))
         write_json(request, req_path)
         log.append({"timestamp_utc": now(), "batch": f"after W{retrain_at}", "level": "CHALLENGER_EVALUATED",
                     "action": f"BLESSED gate: {result['decision']}; awaiting human approval",
@@ -242,10 +241,10 @@ def main() -> int:
         print(f"  MAE {result['challenger_MAE']:.3f} vs {result['champion_MAE']:.3f} "
               f"({result['improvement_pct']:+.1f}%), bias {result['challenger_bias_min']:+.2f} vs {result['champion_bias_min']:+.2f}")
         print(f"  Gate: {result['decision']} {result['reasons'] or ''}")
-        print("  -> approval request written to pipeline_output/approval_request.json")
+        print("  -> approval request written to pipeline_output/05_governance/approval_request.json")
 
-    write_json(log, out / "decision_log.json")
-    figs = figures(perf_df, baseline, month_drift, out / "figures", params)
+    write_json(log, out_path(params, "monitoring", "decision_log.json"))
+    figs = figures(perf_df, baseline, month_drift, out_path(params, "figures"), params)
 
     # Console summary of month-level drift
     pd.set_option("display.width", 220)
@@ -258,7 +257,7 @@ def main() -> int:
     print(f"\nVariables flagged Aug vs Oct: p-value < 0.05 -> {flagged_p:.0%}; PSI >= 0.10 -> {flagged_psi:.0%}")
     print(f"A/A noise floor (batch of {batch_size:,} trips, {params['drift']['aa_test_repeats']} repeats): "
           f"max PSI {aa['PSI_max'].max():.4f}, max KS D {aa['KS_D_max'].max():.4f}, max JS {aa['JS_max'].max():.4f}")
-    print(f"Figures: {figs}. Decision log: pipeline_output/decision_log.json")
+    print(f"Figures: {figs}. Decision log: pipeline_output/04_monitoring/decision_log.json")
     return 0
 
 

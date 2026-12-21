@@ -30,6 +30,44 @@ def output_dir(params: dict) -> Path:
     return out
 
 
+# Sub-folders of pipeline_output/, one per stage. Every stage writes through out_path(), so the layout
+# is defined in exactly one place.
+OUTPUT_FOLDERS = {
+    "data_quality": "01_data_quality",   # data contract reports
+    "training": "02_training",           # FLAML logs, leaderboards, metrics, route-lookup stats
+    "evaluation": "03_evaluation",       # metrics with CIs, model tests, segments, leakage, pace
+    "monitoring": "04_monitoring",       # drift tables and the weekly decision log
+    "governance": "05_governance",       # BLESS result, approval requests, approvals log
+    "evidence": "evidence",              # fault injection, refit check, uncapped first search
+    "figures": "figures",
+    "models": "models",
+    "predictions": "predictions",
+    "samples": "samples",
+}
+
+
+def out_path(params: dict, folder: str, *names: str) -> Path:
+    """Path inside a pipeline_output sub-folder (created if needed), e.g. out_path(p, "evaluation", "x.csv")."""
+    d = output_dir(params) / OUTPUT_FOLDERS[folder]
+    d.mkdir(parents=True, exist_ok=True)
+    return d.joinpath(*names)
+
+
+def setup_mlflow(params: dict, experiment: str = "nyc-taxi-duration"):
+    """Point MLflow at the tracking URI from params.yaml (a relative SQLite path is resolved against the
+    project folder) and select the experiment, creating it with a local artifact store if needed."""
+    import mlflow
+    uri = params["paths"]["mlflow_uri"]
+    prefix = "sqlite:///"
+    if uri.startswith(prefix) and not Path(uri[len(prefix):]).is_absolute():
+        uri = prefix + (ROOT / uri[len(prefix):]).as_posix()
+    mlflow.set_tracking_uri(uri)
+    if mlflow.get_experiment_by_name(experiment) is None:
+        mlflow.create_experiment(experiment, artifact_location=(ROOT / "mlartifacts").as_uri())
+    mlflow.set_experiment(experiment)
+    return mlflow
+
+
 def specs_dir(params: dict) -> Path:
     out = ROOT / params["paths"]["specs_dir"]
     out.mkdir(parents=True, exist_ok=True)

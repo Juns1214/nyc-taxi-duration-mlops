@@ -3,7 +3,8 @@
 Usage:
   python code/train.py                   main model: pre-trip features only (deployable candidate)
   python code/train.py --leakage-demo    same pipeline + actual trip_distance (NOT deployable)
-  python code/train.py --refit           rebuild the saved best config from the FLAML log, no new search
+  python code/train.py --refit           rebuild the saved best config from the FLAML log, no new search;
+                                         writes only metrics to pipeline_output/evidence/refit_check/
   python code/train.py --time-budget 60  quick test run
 """
 from __future__ import annotations
@@ -21,7 +22,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-from common import ROOT, load_params, month_file, output_dir, specs_dir, write_json, zone_file
+from common import ROOT, load_params, month_file, out_path, setup_mlflow, specs_dir, write_json, zone_file
 from features import (BASE_FEATURES, apply_route_lookup, build_route_lookup, load_zones,
                       make_features, save_lookup)
 from ingest import PICKUP, TARGET, read_month
@@ -42,7 +43,7 @@ def regression_metrics(y, yhat) -> dict:
 
 
 def load_sample(params, month) -> pd.DataFrame:
-    return pd.read_parquet(output_dir(params) / "samples" / f"sample_{month}.parquet")
+    return pd.read_parquet(out_path(params, "samples", f"sample_{month}.parquet"))
 
 
 def history_rows(params, months: list[str]) -> pd.DataFrame:
@@ -85,7 +86,6 @@ def main() -> int:
     args = ap.parse_args()
 
     from flaml import AutoML
-    import mlflow
 
     params = load_params()
     cfg = params["automl"]
@@ -93,9 +93,10 @@ def main() -> int:
     tag = f"{variant}_refit" if args.refit else variant  # refit never overwrites the original outputs
     budget = args.time_budget or cfg["time_budget_s"]
     seed = params["seed"]
-    out, specs = output_dir(params), specs_dir(params)
-    for sub in ("models", "predictions"):
-        (out / sub).mkdir(exist_ok=True)
+    specs = specs_dir(params)
+    # a refit only checks reproducibility: its metrics go to evidence/, nothing else is written
+    result_dir = out_path(params, "evidence", "refit_check") if args.refit else out_path(params, "training")
+    result_dir.mkdir(parents=True, exist_ok=True)
     months = {r: params["months"][r] for r in ROLES}
     ref = months["reference"]
     rl = params["features"]["route_lookup"]
@@ -106,7 +107,8 @@ def main() -> int:
     lookup = build_route_lookup(hist, rl["min_trips_route"], rl["min_trips_zone"], "trip_distance")
     base_lookup = build_route_lookup(hist, rl["min_trips_route"], rl["min_trips_zone"], TARGET)
     global_median_duration = float(hist[TARGET].median())
-    save_lookup(lookup, specs / f"route_lookup_{ref}.csv")
+    if not args.refit:
+        save_lookup(lookup, specs / f"route_lookup_{ref}.csv")
     print(f"Route lookup: {lookup['meta']} ({time.time() - t0:.0f}s)")
     del hist
 
@@ -122,7 +124,7 @@ def main() -> int:
     print(f"Training on {len(X_tr):,} August trips, {X_tr.shape[1]} features: {list(X_tr.columns)}")
 
     # 3. FLAML AutoML: 5-fold CV on August, optimise MAE
-    log_path = out / f"flaml_log_{variant}.jsonl"
+    log_path = out_path(params, "training", f"flaml_log_{variant}.jsonl")
     settings = dict(task=cfg["task"], metric=cfg["metric"], eval_method=cfg["eval_method"],
                     n_splits=cfg["n_splits"], time_budget=budget, estimator_list=cfg["estimator_list"],
                     seed=seed, log_file_name=str(log_path), log_type="all", verbose=1)
@@ -153,7 +155,7 @@ def main() -> int:
     # 4. Leaderboard + saved configuration (the reproducible result of the search)
     if not args.refit:
         lb = leaderboard_from_log(log_path, automl)
-        lb.to_csv(out / f"automl_leaderboard_{variant}.csv", index=False)
+        lb.to_csv(out_path(params, "training", f"automl_leaderboard_{variant}.csv"), index=False)
         print(lb.drop(columns="best_config").to_string(index=False))
         write_json({"variant": variant, "best_estimator": best_name,
                     "best_config": best_cfg, "cv_MAE_min": best_loss,
@@ -185,26 +187,26 @@ def main() -> int:
             "trip_distance": df["trip_distance"], "route_level": level.to_numpy(),
             **{c: X[c].to_numpy() for c in BASE_FEATURES},
         })
-        pred.to_parquet(out / "predictions" / f"pred_{tag}_{m}.parquet", index=False)
+        if not args.refit:
+            pred.to_parquet(out_path(params, "predictions", f"pred_{tag}_{m}.parquet"), index=False)
 
     mt = pd.DataFrame(metrics)
-    mt.to_csv(out / f"metrics_{tag}.csv", index=False, float_format="%.4f")
+    metrics_path = result_dir / f"metrics_{tag}.csv"
+    mt.to_csv(metrics_path, index=False, float_format="%.4f")
     write_json({"lookup_meta": lookup["meta"], "route_level_share_by_month": level_stats},
-               out / f"route_lookup_stats_{tag}.json")
+               result_dir / f"route_lookup_stats_{tag}.json")
     with pd.option_context("display.width", 200, "display.float_format", "{:.3f}".format):
         print(mt.to_string(index=False))
     print("Route-lookup level used (share of trips):", level_stats)
 
-    model_path = out / "models" / f"{tag}.pkl"
-    with open(model_path, "wb") as f:
-        pickle.dump(automl, f)
+    model_path = out_path(params, "models", f"{tag}.pkl")
+    if not args.refit:
+        with open(model_path, "wb") as f:
+            pickle.dump(automl, f)
 
     # 6. Experiment tracking
-    mlflow.set_tracking_uri(f"sqlite:///{(ROOT / 'mlflow.db').as_posix()}")
     exp_name = "nyc-taxi-duration"
-    if mlflow.get_experiment_by_name(exp_name) is None:
-        mlflow.create_experiment(exp_name, artifact_location=(ROOT / "mlartifacts").as_uri())
-    mlflow.set_experiment(exp_name)
+    mlflow = setup_mlflow(params, exp_name)
     with mlflow.start_run(run_name=f"{variant}{'-refit' if args.refit else ''}"):
         mlflow.set_tags({"variant": variant, "deployable": str(variant == "main"), "stage": "train"})
         mlflow.log_params({"tool": "flaml", "best_estimator": best_name, "metric": cfg["metric"],
@@ -218,11 +220,12 @@ def main() -> int:
             for k in ("MAE_min", "RMSE_min", "R2", "within_5min_pct"):
                 if k in r and pd.notna(r[k]):
                     mlflow.log_metric(f"{split_key}_{k}", float(r[k]))
-        for p in (out / f"metrics_{tag}.csv", out / f"automl_leaderboard_{variant}.csv",
+        for p in (metrics_path, out_path(params, "training", f"automl_leaderboard_{variant}.csv"),
                   specs / f"best_config_{variant}.json", model_path):
             if p.exists():
                 mlflow.log_artifact(str(p))
-    print(f"Logged to MLflow experiment '{exp_name}'. Model saved to {model_path.relative_to(ROOT)}")
+    saved_to = metrics_path if args.refit else model_path
+    print(f"Logged to MLflow experiment '{exp_name}'. Saved {saved_to.relative_to(ROOT)}")
     return 0
 
 

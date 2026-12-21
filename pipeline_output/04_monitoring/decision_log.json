@@ -1,6 +1,6 @@
 [
   {
-    "timestamp_utc": "2026-12-19T15:58:47+00:00",
+    "timestamp_utc": "2026-12-21T15:24:59+00:00",
     "batch": "W1",
     "window": "2026-10-01 to 2026-10-07",
     "trips_scored": 21877,
@@ -21,7 +21,7 @@
     "share_features_drifted": 0.0
   },
   {
-    "timestamp_utc": "2026-12-19T15:58:51+00:00",
+    "timestamp_utc": "2026-12-21T15:25:02+00:00",
     "batch": "W2",
     "window": "2026-10-08 to 2026-10-14",
     "trips_scored": 21451,
@@ -45,7 +45,7 @@
     "share_features_drifted": 0.0
   },
   {
-    "timestamp_utc": "2026-12-19T15:58:55+00:00",
+    "timestamp_utc": "2026-12-21T15:25:06+00:00",
     "batch": "W3",
     "window": "2026-10-15 to 2026-10-21",
     "trips_scored": 22790,
@@ -68,7 +68,7 @@
     "share_features_drifted": 0.0
   },
   {
-    "timestamp_utc": "2026-12-19T15:59:00+00:00",
+    "timestamp_utc": "2026-12-21T15:25:11+00:00",
     "batch": "W4",
     "window": "2026-10-22 to 2026-10-31",
     "trips_scored": 33882,
@@ -92,7 +92,7 @@
     "share_features_drifted": 0.0
   },
   {
-    "timestamp_utc": "2026-12-19T15:59:00+00:00",
+    "timestamp_utc": "2026-12-21T15:25:11+00:00",
     "batch": "after W2",
     "level": "CHALLENGER_SKIPPED",
     "action": "Retrospective v1 replay: champion already replaced",

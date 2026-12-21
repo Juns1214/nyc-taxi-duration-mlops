@@ -20,7 +20,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from common import ROOT, load_params, output_dir, read_json, write_json
+from common import ROOT, load_params, out_path, output_dir, read_json, write_json
 
 STAGES = ["tests", "data", "train", "evaluate", "monitor"]
 
@@ -41,7 +41,7 @@ def main() -> int:
     py = sys.executable
     params = load_params()
     out = output_dir(params)
-    champion_exists = (out / "models" / "main.pkl").exists()
+    champion_exists = out_path(params, "models", "main.pkl").exists()
     commands = {
         "tests": [py, "-m", "pytest", "-q", "tests"],
         "data": [py, "code/data_stage.py"],
@@ -69,7 +69,8 @@ def main() -> int:
             print(f"\nPIPELINE STOPPED at '{stage}'. Later stages were not run.")
             return code
 
-    log_path, req_path = out / "decision_log.json", out / "approval_request.json"
+    log_path = out_path(params, "monitoring", "decision_log.json")
+    req_path = out_path(params, "governance", "approval_request.json")
     if log_path.exists():
         levels = [f"{e['batch']}={e['level']}" for e in read_json(log_path)]
         summary["decisions"] = levels
