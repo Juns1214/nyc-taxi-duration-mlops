@@ -21,9 +21,8 @@ pipeline_output/
   figures/             all PNG charts
   models/ predictions/ samples/   binary files, not on GitHub (rebuilt by the pipeline)
   run_summary.json     stages, options and decisions of the latest run
-docs/                  pipeline diagram
+docs/                  pipeline diagram and AI-use log (ai_use_log.md) for the declaration
 notebooks/             results walkthrough (reads saved outputs only)
-prompts/               AI-use log for the declaration
 ```
 Raw data (parquet + zone lookup) stays one level up, in the assignment folder.
 The folder names under `pipeline_output/` are defined once, in `code/common.py` (`OUTPUT_FOLDERS`).
