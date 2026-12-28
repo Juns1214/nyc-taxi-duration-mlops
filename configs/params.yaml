@@ -1,5 +1,5 @@
-# Single source of truth for every setting and threshold in the pipeline.
-# Thresholds marked "calibrate" are fixed using Aug vs Sep ONLY, before October is examined.
+# Every setting and threshold used by the pipeline.
+# Thresholds were set using August and September only, before October was examined.
 
 project: nyc-taxi-duration-mlops
 seed: 42
@@ -10,15 +10,15 @@ paths:
   zone_lookup: "../taxi_zone_lookup.csv"
   specs_dir: "specs"
   output_dir: "pipeline_output"
-  mlflow_uri: "sqlite:///mlflow.db"      # relative path = inside this project folder
+  mlflow_uri: "sqlite:///mlflow.db"      # stored inside this project folder
 
 months:
   reference: "2026-08"                   # training data and baseline distributions
-  validation: "2026-09"                  # validation / "current" data
-  production: "2026-10"                  # simulated newly ingested data
+  validation: "2026-09"                  # validation data
+  production: "2026-10"                  # production-like replay (new data)
 
 sampling:
-  rows_per_month: 100000                 # drawn uniformly at random from VALID trips
+  rows_per_month: 100000                 # random sample of valid trips
   note: "Data-quality statistics are computed on the full month before sampling."
 
 validity:                                # a trip outside these bounds is invalid
@@ -41,7 +41,7 @@ features:
     min_trips_route: 30                  # PU->DO pair median used only with >= 30 trips
     min_trips_zone: 30                   # fallback: pickup-zone median; then global median
   holidays: ["2026-09-07", "2026-10-12"] # Labor Day, Columbus Day (no federal holiday in Aug 2026)
-  # column names are lower-cased on ingestion (TLC files mix Airport_fee / airport_fee)
+  # columns only known after the trip, so never used as features
   excluded_post_trip: [trip_distance, fare_amount, extra, mta_tax, tip_amount, tolls_amount,
                        improvement_surcharge, total_amount, congestion_surcharge, airport_fee,
                        cbd_congestion_fee, payment_type, ratecodeid, passenger_count]
@@ -54,9 +54,8 @@ automl:
   eval_method: cv
   n_splits: 5
   estimator_list: [lgbm, xgboost, rf, extra_tree, catboost]
-  # FLAML's time budget is a SOFT limit: a trial that has started cannot be interrupted.
-  # Uncapped, one CatBoost trial (learning_rate 0.0058, up to 8192 trees, x5 folds) ran 38 min.
-  # Capping its search range bounds every trial so the budget is respected (important for automated retraining).
+  # The time budget is a soft limit: a trial that has started is not stopped.
+  # Without caps, one CatBoost trial ran for 38 minutes, so CatBoost's search range is limited.
   catboost_caps:
     learning_rate_min: 0.03
     learning_rate_max: 0.2
@@ -64,30 +63,29 @@ automl:
 
 evaluation:
   bootstrap_resamples: 1000
-  hour_bands:                            # [start_hour, end_hour) labels used for error analysis
+  hour_bands:                            # [start hour, end hour) for error analysis
     night: [0, 6]
     am_peak: [6, 10]
     midday: [10, 16]
     pm_peak: [16, 20]
     evening: [20, 24]
-  distance_bands_mi: [0, 1, 2, 5, 10, 100]   # actual metered distance: evaluation only, never a feature
+  distance_bands_mi: [0, 1, 2, 5, 10, 100]   # metered distance, used for error analysis only
   min_segment_size: 500
-  model_tests:                           # automated model performance tests (Part D)
-    min_improvement_vs_route_baseline: 0.05  # beat the route-median rule by >= 5% MAE
+  model_tests:                           # automated model tests (Part D)
+    min_improvement_vs_route_baseline: 0.05  # MAE at least 5% lower than the route-median baseline
     min_r2_validation: 0.60
-    max_abs_bias_min: 1.0                    # mean(pred - actual) within +/- 1 minute
+    max_abs_bias_min: 1.0                    # average error within +/- 1 minute
     max_cv_to_validation_gap: 0.25           # validation MAE at most 25% above CV MAE
-    max_segment_relative_mae_ratio: 1.5      # no large segment with RELATIVE MAE > 1.5x overall
-                                             # (absolute MAE grows with trip length; see report)
+    max_segment_relative_mae_ratio: 1.5      # no large segment with relative MAE above 1.5x overall
 
 monitoring:
-  october_batches:                       # simulated weekly arrival; last batch absorbs Oct 29-31
+  october_batches:                       # weekly batches; the last one also covers 29-31 Oct
     - ["2026-10-01", "2026-10-07"]
     - ["2026-10-08", "2026-10-14"]
     - ["2026-10-15", "2026-10-21"]
     - ["2026-10-22", "2026-10-31"]
   label_assumption: "true duration known at drop-off; a batch's labels are usable once the batch closes"
-  # Calendar features drift for known reasons (a holiday week, an uneven 10-day batch). Their drift is
+  # Calendar features change for known reasons (a holiday week, a 10-day batch), so their drift is
   # logged as explainable and does not count towards the investigate rule on its own.
   expected_calendar_features: [is_holiday, pickup_dow, is_weekend]
 
@@ -95,9 +93,9 @@ drift:
   psi_bins: 10
   psi_moderate: 0.10
   psi_major: 0.25
-  ks_d_warning: 0.05                     # checked against the A/A noise floor (max D about 0.01 at 25k trips)
+  ks_d_warning: 0.05                     # A/A check: largest KS about 0.01
   ks_d_critical: 0.10
-  js_warning: 0.05                       # A/A noise floor: max JS about 0.025 (pickup zone)
+  js_warning: 0.05                       # A/A check: largest JS about 0.025
   js_critical: 0.10
   aa_test_repeats: 20
 
@@ -106,18 +104,15 @@ trigger:
   investigate:
     key_feature_psi_ge: 0.25
     share_features_psi_ge_moderate: 0.30
-    prediction_psi_ge: 0.10              # used while labels are not yet available
+    prediction_psi_ge: 0.10              # used before labels are available
   retrain_recommended:
-    mae_relative_increase_ge: 0.10       # vs September (validation) baseline
-    # ...and the MAE must also be above the upper bound of September's 95% bootstrap CI
-    # (the CI comes from evaluation.bootstrap_resamples, saved in specs/validation_baseline.json)
+    mae_relative_increase_ge: 0.10       # compared with September; MAE must also be above September's 95% CI
     consecutive_batches: 2
-    max_abs_bias_min: 1.0                # concept-drift rule: |mean(pred - actual)| > 1 min on
-                                         # 2 consecutive labelled batches. Added after the Aug-vs-Sep
-                                         # analysis showed the MAE rule alone misses this, BEFORE October was examined.
+    max_abs_bias_min: 1.0                # bias rule: |average error| > 1 min for 2 labelled weeks in a row
+                                         # (added after the September results, before October was examined)
 
 retrain:
-  training_months: ["2026-08", "2026-09"]  # expanding window
+  training_months: ["2026-08", "2026-09"]  # challenger trains on August + September
   time_budget_s: 600
   warm_start_from_champion: true          # FLAML starts from the champion's best configurations
   evaluation_window: "production batches AFTER the trigger batch (never the batches that fired the trigger)"
