@@ -5,9 +5,9 @@ project: nyc-taxi-duration-mlops
 seed: 42
 
 paths:
-  raw_dir: ".."                          # monthly parquet files stay in the assignment folder
+  raw_dir: "data"                        # monthly parquet files (not on GitHub, see README)
   file_pattern: "yellow_tripdata_{month}.parquet"
-  zone_lookup: "../taxi_zone_lookup.csv"
+  zone_lookup: "data/taxi_zone_lookup.csv"
   specs_dir: "specs"
   output_dir: "pipeline_output"
   mlflow_uri: "sqlite:///mlflow.db"      # stored inside this project folder

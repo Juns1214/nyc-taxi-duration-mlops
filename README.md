@@ -28,8 +28,8 @@ NYC TLC yellow-taxi trip records, three consecutive months:
 Each month is checked in full, then 100,000 valid trips are sampled with seed 42.
 The target is `trip_duration_min = dropoff time - pickup time`.
 
-The data files are not in this repository. Download them and place them in the folder **above**
-`nyc-taxi-mlops/`:
+The data files are not on GitHub because of their size. Download them into the `data/` folder inside
+`nyc-taxi-mlops/` (create it if needed; the paths are set in `configs/params.yaml`):
 
 - https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2026-08.parquet
 - https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2026-09.parquet
@@ -56,6 +56,7 @@ nyc-taxi-mlops/
     common.py           shared settings and paths
     check_env.py        checks the Python environment and data files
   configs/params.yaml   every setting and threshold in one place
+  data/                 raw TLC files (downloaded, not on GitHub)
   specs/                data contract, validation baseline, best AutoML configs, route lookups, model registry
   tests/                pytest tests for the data contract, features, evaluation and trigger
   notebooks/            results_walkthrough.ipynb: reads the saved outputs and shows the evidence
@@ -93,11 +94,11 @@ python3.13 -m venv .venv
 .venv/bin/python code/check_env.py
 ```
 
-**Option B: Docker** (provided as an option, not tested end to end). Run from inside `nyc-taxi-mlops/`, with the assignment folder (which holds the data)
-mounted at `/work`:
+**Option B: Docker** (provided as an option, not tested end to end). Run from inside `nyc-taxi-mlops/`,
+mounting the project folder (which holds `data/`) into the container:
 ```
 docker build -t nyc-taxi-mlops .
-docker run --rm -v "<path to assignment folder>:/work" nyc-taxi-mlops
+docker run --rm -v "<path to nyc-taxi-mlops>:/work/nyc-taxi-mlops" nyc-taxi-mlops
 ```
 
 ## Running the pipeline

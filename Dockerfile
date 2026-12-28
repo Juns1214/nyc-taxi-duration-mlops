@@ -13,5 +13,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# Data is NOT baked into the image: mount the assignment folder (parquet + zone lookup) at /work.
+# Data is NOT baked into the image: mount the project folder (with data/) at /work/nyc-taxi-mlops.
 CMD ["python", "code/check_env.py"]
