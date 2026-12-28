@@ -1,7 +1,7 @@
-"""Fault-injection demo on REAL data: corrupt copies of the first October week and show that the
-data contract and the trigger respond as designed (Part D evidence). Nothing on disk is modified.
+"""Fault injection: corrupt copies of the first October week and check that the
+data contract and the trigger react as expected. No files on disk are changed.
 
-  python code/fault_injection.py
+Usage:  python code/fault_injection.py
 """
 from __future__ import annotations
 

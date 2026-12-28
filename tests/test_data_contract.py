@@ -10,9 +10,9 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
-from common import load_params  # noqa: E402
-from ingest import TARGET, sample_valid  # noqa: E402
-from validate import build_contract, row_checks, validate_batch  # noqa: E402
+from common import load_params
+from ingest import TARGET, sample_valid
+from validate import build_contract, row_checks, validate_batch
 
 MONTH = "2026-08"
 PARAMS = load_params()

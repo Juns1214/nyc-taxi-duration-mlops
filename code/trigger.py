@@ -1,12 +1,13 @@
-"""Retraining trigger: turns one batch's signals into a decision. Pure logic, no I/O, so it is unit-tested.
+"""Retraining trigger: turns one week's signals into a decision.
+It has no file input or output, so it can be unit-tested.
 
 Levels (highest wins):
-  REJECT_BATCH         data contract failed            -> stop processing this batch, data-quality alert, NEVER score or retrain on it
-  INVESTIGATE (data)   invalid-row rate rising         -> check data quality first; batch labels not counted
-  RETRAIN_RECOMMENDED  labelled performance degraded   -> train challenger -> BLESSED gate -> human approval
-                       for N consecutive batches
-  INVESTIGATE          inputs or predictions shifted   -> notify ML engineer; no automatic retraining
-  MONITOR              nothing actionable              -> log only
+  REJECT_BATCH         data contract failed           -> reject and log the batch; never score or retrain on it
+  INVESTIGATE (data)   invalid-row rate rising        -> check data quality; this batch's labels are not counted
+  RETRAIN_RECOMMENDED  error or bias too high for N   -> train a challenger -> BLESS gate -> human approval
+                       labelled weeks in a row
+  INVESTIGATE          inputs or predictions shifted  -> notify the ML engineer; no automatic retraining
+  MONITOR              nothing to act on              -> log only
 """
 from __future__ import annotations
 

@@ -5,8 +5,8 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
-from common import load_params  # noqa: E402
-from features import BASE_FEATURES, ZONE_IDS, apply_route_lookup, build_route_lookup, make_features  # noqa: E402
+from common import load_params
+from features import BASE_FEATURES, ZONE_IDS, apply_route_lookup, build_route_lookup, make_features
 
 PARAMS = load_params()
 ZONES = pd.Series({1: "EWR", 132: "Queens", 161: "Manhattan", 230: "Manhattan"})

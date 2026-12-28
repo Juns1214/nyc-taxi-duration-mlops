@@ -1,17 +1,15 @@
-"""Retraining stage: train a CHALLENGER with FLAML on an expanding window (Aug + Sep).
-Called by monitor.py only when the trigger reaches RETRAIN_RECOMMENDED; can also be run on its own:
+"""Retraining stage: train a challenger with FLAML on August and September.
+
+Called by monitor.py when the trigger recommends retraining, or on its own:
   python code/retrain.py [--time-budget 120]
-The challenger is never promoted here: it goes to the BLESSED gate and then to a human for approval.
+The challenger is never promoted here. It must pass the BLESS gate and human approval first.
 """
 from __future__ import annotations
 
 import argparse
-import os
 import pickle
 import sys
 import time
-
-os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
 import pandas as pd
 

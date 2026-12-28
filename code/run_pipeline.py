@@ -1,16 +1,13 @@
-"""One-command pipeline (local equivalent of the practical's Cloud Build -> TFX DAG).
-
-  CI tests -> ingest+validate -> train (AutoML) -> evaluate (+gates) -> monitor (drift, trigger, challenger)
+"""Run the whole pipeline with one command:
+  tests -> data -> train -> evaluate -> monitor
 
 Usage:
-  python code/run_pipeline.py                     full run; reuses an existing champion if one exists
-  python code/run_pipeline.py --retrain-champion  rerun the AutoML search for the champion (about 13 min)
+  python code/run_pipeline.py                     full run (reuses the saved champion if it exists)
+  python code/run_pipeline.py --retrain-champion  run the champion AutoML search again (about 13 min)
   python code/run_pipeline.py --reuse-challenger  skip the challenger search if one already exists
   python code/run_pipeline.py --from evaluate     start from a later stage
 
-Each stage is a separate script, so any stage can also be run on its own. The pipeline stops at the
-first failing stage: a data-contract REJECT therefore never reaches training or retraining.
-The human approval step is deliberately NOT part of this script (see code/approve.py).
+The pipeline stops at the first failing stage. Human approval is a separate step (code/approve.py).
 """
 from __future__ import annotations
 

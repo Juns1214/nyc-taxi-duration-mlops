@@ -1,4 +1,4 @@
-"""Ingestion stage (equivalent of TFX ExampleGen): read one monthly batch and draw a reproducible sample."""
+"""Ingestion: read one monthly file and draw a reproducible sample."""
 from __future__ import annotations
 
 from pathlib import Path

@@ -1,34 +1,30 @@
-"""Training stage (equivalent of the TFX Trainer): FLAML AutoML on the reference month.
+"""Training stage: FLAML AutoML on the August sample.
 
 Usage:
-  python code/train.py                   main model: pre-trip features only (deployable candidate)
-  python code/train.py --leakage-demo    same pipeline + actual trip_distance (NOT deployable)
-  python code/train.py --refit           rebuild the saved best config from the FLAML log, no new search;
-                                         writes only metrics to pipeline_output/evidence/refit_check/
+  python code/train.py                   main model (features known before the trip)
+  python code/train.py --leakage-demo    adds the metered trip_distance (leakage demo, not deployable)
+  python code/train.py --refit           refit the saved best config to check reproducibility
+                                         (writes only metrics to pipeline_output/evidence/refit_check/)
   python code/train.py --time-budget 60  quick test run
 """
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import pickle
 import sys
 import time
-
-os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
 import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-from common import ROOT, load_params, month_file, out_path, setup_mlflow, specs_dir, write_json, zone_file
+from common import (ROLES, ROOT, SPLIT, load_params, month_file, out_path, setup_mlflow, specs_dir,
+                    write_json, zone_file)
 from features import (BASE_FEATURES, apply_route_lookup, build_route_lookup, load_zones,
                       make_features, save_lookup)
 from ingest import PICKUP, TARGET, read_month
 from validate import row_checks
-
-ROLES = ("reference", "validation", "production")
 
 
 def regression_metrics(y, yhat) -> dict:
@@ -145,7 +141,7 @@ def main() -> int:
     else:
         automl.fit(X_train=X_tr, y_train=y_tr, **settings)
     train_secs = time.time() - t0
-    if args.refit:  # FLAML does not restore these attributes after retrain_from_log
+    if args.refit:  # retrain_from_log does not keep these, so read them from the saved config
         saved = json.loads((specs / f"best_config_{variant}.json").read_text(encoding="utf-8"))
         best_name, best_loss, best_cfg = saved["best_estimator"], saved["cv_MAE_min"], saved["best_config"]
     else:
@@ -172,7 +168,7 @@ def main() -> int:
     for role, (df, X, y, level) in data.items():
         m = months[role]
         yhat = automl.predict(X)
-        split = {"reference": "train (in-sample)", "validation": "validation", "production": "future test"}[role]
+        split = SPLIT[role]
         metrics.append({"variant": variant, "model": f"FLAML {best_name}", "month": m, "split": split,
                         **regression_metrics(y, yhat)})
         if variant == "main" and role != "reference":
@@ -214,7 +210,7 @@ def main() -> int:
                            "train_month": ref, "train_rows": len(X_tr), "n_features": X_tr.shape[1], "seed": seed})
         mlflow.log_params({f"cfg_{k}": v for k, v in (best_cfg or {}).items()})
         for _, r in mt[mt["variant"] == variant].iterrows():
-            # own name ('tag' must keep pointing at metrics_{tag}.csv); CV and in-sample get distinct prefixes
+            # short MLflow metric names, e.g. train_cv_MAE_min
             split_key = {"train (5-fold CV)": "train_cv", "train (in-sample)": "train_in_sample",
                          "future test": "future"}.get(r["split"], r["split"].split(" ")[0])
             for k in ("MAE_min", "RMSE_min", "R2", "within_5min_pct"):

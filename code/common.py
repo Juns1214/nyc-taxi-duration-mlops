@@ -1,13 +1,21 @@
-"""Shared helpers: configuration, paths and JSON output used by every pipeline stage."""
+"""Shared helpers: settings, paths and JSON files used by every pipeline stage."""
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# Hide MLflow's start-up hint in the console (set before MLflow or FLAML is imported).
+os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
+
+# The three months and how each is reported.
+ROLES = ("reference", "validation", "production")
+SPLIT = {"reference": "train (in-sample)", "validation": "validation", "production": "future test"}
 
 
 def load_params(path: Path | None = None) -> dict[str, Any]:
@@ -30,8 +38,7 @@ def output_dir(params: dict) -> Path:
     return out
 
 
-# Sub-folders of pipeline_output/, one per stage. Every stage writes through out_path(), so the layout
-# is defined in exactly one place.
+# Sub-folders of pipeline_output/, one per stage.
 OUTPUT_FOLDERS = {
     "data_quality": "01_data_quality",   # data contract reports
     "training": "02_training",           # FLAML logs, leaderboards, metrics, route-lookup stats
@@ -54,8 +61,7 @@ def out_path(params: dict, folder: str, *names: str) -> Path:
 
 
 def setup_mlflow(params: dict, experiment: str = "nyc-taxi-duration"):
-    """Point MLflow at the tracking URI from params.yaml (a relative SQLite path is resolved against the
-    project folder) and select the experiment, creating it with a local artifact store if needed."""
+    """Connect MLflow to the tracking database in params.yaml and select (or create) the experiment."""
     import mlflow
     uri = params["paths"]["mlflow_uri"]
     prefix = "sqlite:///"

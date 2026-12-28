@@ -1,22 +1,16 @@
-"""Evaluation stage (equivalent of the TFX Evaluator): model performance tests, segmented error
-analysis, bootstrap confidence intervals and the automated BLESSED / NOT_BLESSED gate.
+"""Evaluation stage: model tests, segment errors, bootstrap confidence intervals and the BLESS gate.
 
-Usage:  python code/evaluate.py      (uses the saved predictions of the main model; no retraining)
+Usage:  python code/evaluate.py   (uses the saved predictions, no retraining)
 """
 from __future__ import annotations
 
-import os
 import sys
-
-os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
 import numpy as np
 import pandas as pd
 
-from common import load_params, out_path, read_json, specs_dir, write_json
+from common import ROLES, SPLIT, load_params, out_path, read_json, specs_dir, write_json
 
-ROLES = ("reference", "validation", "production")
-SPLIT = {"reference": "train (in-sample)", "validation": "validation", "production": "future test"}
 DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
@@ -83,9 +77,8 @@ def segment_table(df: pd.DataFrame, month: str, min_size: int) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- gates
 def bless(champion: pd.DataFrame, challenger: pd.DataFrame, params: dict) -> dict:
-    """Automated quality gate. Both prediction frames must cover the SAME evaluation trips.
-    BLESSED only if the challenger has lower MAE overall AND no large segment gets worse
-    by more than max_segment_degradation. A human still approves promotion afterwards."""
+    """BLESS gate. Both frames must contain the same trips. The challenger passes only if its overall MAE
+    is lower and no large segment is more than max_segment_degradation worse. A person still approves it."""
     gate = params["bless_gate"]
     min_size = params["evaluation"]["min_segment_size"]
     ch_mae = champion["y_pred"].sub(champion["y_true"]).abs().mean()
@@ -179,15 +172,50 @@ def figures(seg: pd.DataFrame, preds: dict, out_dir) -> list[str]:
     return saved
 
 
+def flaml_search_figure(log_path, out_dir, budget_s: float) -> str | None:
+    """Plot every FLAML trial (CV MAE against time) by model family, with the best MAE so far."""
+    if not log_path.exists():
+        return None
+    import json
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    trials = [r for r in (json.loads(line) for line in log_path.read_text().splitlines() if line.strip())
+              if "trial_time" in r]
+    colours = {"catboost": "#1f77b4", "lgbm": "#2ca02c", "xgboost": "#ff7f0e", "rf": "#9467bd", "extra_tree": "#8c564b"}
+    names = {"catboost": "CatBoost", "lgbm": "LightGBM", "xgboost": "XGBoost", "rf": "Random Forest",
+             "extra_tree": "Extra Trees"}
+    fig, ax = plt.subplots(figsize=(7, 3.6))
+    best, bx, by = float("inf"), [], []
+    for r in trials:
+        ax.scatter(r["wall_clock_time"], r["validation_loss"], s=22, alpha=0.8, zorder=3,
+                   color=colours.get(r["learner"], "grey"))
+        best = min(best, r["validation_loss"])
+        bx.append(r["wall_clock_time"])
+        by.append(best)
+    ax.step(bx, by, where="post", color="black", lw=1.2, label="Best so far", zorder=4)
+    for k, c in colours.items():
+        if any(r["learner"] == k for r in trials):
+            ax.scatter([], [], color=c, s=22, label=names[k])
+    lo = min(by)
+    ax.set_ylim(lo - 0.15, lo + 3.65)  # zoom in; a few very poor early trials are above this range
+    ax.axvline(budget_s, color="grey", ls="--", lw=1)
+    ax.text(budget_s * 0.985, lo + 0.3, f"{budget_s:.0f} s budget", fontsize=8, color="grey", ha="right")
+    ax.set_xlabel("Elapsed search time (s)")
+    ax.set_ylabel("5-fold CV MAE (min)")
+    ax.set_title("FLAML search on the training sample", fontsize=10)
+    ax.legend(fontsize=7.5, ncol=3, loc="upper right", frameon=False)
+    ax.grid(alpha=0.25)
+    plt.tight_layout()
+    plt.savefig(out_dir / "flaml_search.png", dpi=150)
+    plt.close()
+    return "flaml_search.png"
+
+
 # ---------------------------------------------------------------- main
 def pace_tables(preds: dict, ref_month: str, min_route_trips: int = 30) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Post-trip analysis of how fast trips were, per month. Uses the METERED distance, which is never a
-    model feature; it is used here only to describe what changed.
-      aggregate_min_per_mile = total minutes / total metered miles
-      median_min_per_mile    = median over trips of (duration minutes / metered miles)
-    Route-controlled view: for each pick-up -> drop-off zone pair with >= min_route_trips trips in BOTH the
-    reference month and the later month, the % change in median duration. This separates 'the same routes
-    took longer' from 'a different mix of routes'."""
+    """Pace per month (minutes per metered mile) and the change in median duration on routes with at least
+    min_route_trips trips in both months. Metered distance is used only here, never as a model feature."""
     pace = pd.DataFrame([{
         "month": m, "n": len(d), "mean_duration_min": d["y_true"].mean(),
         "mean_metered_distance_mi": d["trip_distance"].mean(),
@@ -268,8 +296,12 @@ def main() -> int:
     route_change.to_csv(out_path(params, "evaluation", "route_duration_change.csv"), index=False, float_format="%.4f")
 
     figs = figures(seg, preds, out_path(params, "figures"))
+    search_fig = flaml_search_figure(out_path(params, "training", "flaml_log_main.jsonl"),
+                                     out_path(params, "figures"), params["automl"]["time_budget_s"])
+    if search_fig:
+        figs.append(search_fig)
 
-    # ---- console summary
+    # Print a short summary
     pd.set_option("display.width", 200)
     print("Overall performance with 95% bootstrap CI:")
     print(summary[["month", "split", "n", "MAE_min", "MAE_ci_low", "MAE_ci_high", "RMSE_min", "R2", "bias_min",

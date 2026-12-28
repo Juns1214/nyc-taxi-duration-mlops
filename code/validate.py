@@ -1,9 +1,8 @@
-"""Validation stage (equivalent of TFX StatisticsGen + SchemaGen + ExampleValidator).
+"""Validation stage: data contract and validity checks.
 
-build_contract(): infers the data contract once, from the reference month.
-row_checks():     flags every trip against the validity rules in params.yaml.
-validate_batch(): checks a new batch against the contract and returns PASS / WARN / REJECT.
-A REJECT stops the pipeline and raises a data-quality alert; it never triggers retraining.
+build_contract(): builds the data contract once from August (saved in specs/schema.json).
+row_checks():     flags each trip that breaks a validity rule in params.yaml.
+validate_batch(): checks a new batch and returns PASS, WARN or REJECT. A REJECT never triggers retraining.
 """
 from __future__ import annotations
 

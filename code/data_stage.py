@@ -1,8 +1,9 @@
-"""Step 2 runner: build the data contract from the reference month, validate every month,
-and save a reproducible sample of valid trips for training and monitoring.
+"""Data stage: build the data contract from August, validate every month and save
+a reproducible sample of valid trips.
 
-Usage:  python code/data_stage.py               (contract is built once, then reused)
-        python code/data_stage.py --rebuild-contract
+Usage:
+  python code/data_stage.py                      (reuses the saved contract)
+  python code/data_stage.py --rebuild-contract
 """
 from __future__ import annotations
 

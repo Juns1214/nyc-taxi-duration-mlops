@@ -6,8 +6,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
-from common import load_params  # noqa: E402
-from evaluate import bless, bootstrap_ci  # noqa: E402
+from common import load_params
+from evaluate import bless, bootstrap_ci
 
 PARAMS = load_params()
 

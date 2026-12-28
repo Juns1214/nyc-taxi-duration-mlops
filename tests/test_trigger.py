@@ -3,8 +3,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
-from common import load_params  # noqa: E402
-from trigger import TriggerState, decide  # noqa: E402
+from common import load_params
+from monitor import evaluation_batches
+from trigger import TriggerState, decide
 
 PARAMS = load_params()
 BASE = {"MAE_min": 4.73, "MAE_ci_high": 4.77}
@@ -85,8 +86,7 @@ def test_rising_invalid_rate_investigates_data_before_retraining():
     assert st.bias_streak == 1  # labels from a suspect batch do not push towards retraining
 
 
-# --- Challenger evaluation window (monitor.evaluation_batches) ---------------------------------
-from monitor import evaluation_batches  # noqa: E402
+# Challenger evaluation window (monitor.evaluation_batches)
 
 WEEKS = [("2026-10-01", "2026-10-07"), ("2026-10-08", "2026-10-14"),
          ("2026-10-15", "2026-10-21"), ("2026-10-22", "2026-10-31")]

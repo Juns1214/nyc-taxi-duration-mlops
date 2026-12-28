@@ -1,20 +1,17 @@
-"""Step 5 runner: replay the production month as weekly batches through data validation, drift
-detection, performance monitoring and the retraining trigger. On RETRAIN_RECOMMENDED it trains a
-challenger, runs the BLESSED gate on LATER batches only, and writes an approval request for a human.
+"""Monitoring stage: replay October week by week through validation, drift checks, performance
+checks and the retraining trigger. If retraining is recommended, train a challenger, run the BLESS
+gate on later weeks and write an approval request.
 
 Usage:
-  python code/monitor.py                       full run (trains the challenger when the trigger fires)
-  python code/monitor.py --reuse-challenger    reuse an existing challenger (no new AutoML search)
+  python code/monitor.py                       full run
+  python code/monitor.py --reuse-challenger    reuse the saved challenger (no new AutoML search)
   python code/monitor.py --challenger-budget 120
 """
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from datetime import datetime, timezone
-
-os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
 import numpy as np
 import pandas as pd
@@ -133,7 +130,7 @@ def main() -> int:
     schema = file_schema(month_file(params, prod_m))
     state, log, perf_rows, drift_rows = TriggerState(), [], [], []
     retrain_at = None
-    rejected = set()  # batches that failed the data contract: logged, but never scored or used for evaluation
+    rejected = set()  # batches that failed the data contract are logged but not scored
     for i, (start, end) in enumerate(batches, 1):
         name = f"W{i}"
         dq = validate_batch(week_slice(raw, start, end), schema, contract, prod_m, params)
@@ -181,10 +178,8 @@ def main() -> int:
     pd.concat(drift_rows, ignore_index=True).to_csv(out_path(params, "monitoring", "drift_weekly.csv"), index=False, float_format="%.5f")
     del raw
 
-    # 3. Challenger -> BLESSED gate (later batches only) -> approval request
-    # This replay is a retrospective simulation of October against v1 (the original model, main.pkl).
-    # Guard, checked BEFORE any retraining: if the registry already holds a newer champion, a new challenger
-    # would be compared against the wrong model and could overwrite approved files, so the step is skipped.
+    # 3. Challenger -> BLESS gate (later batches only) -> approval request
+    # The replay always compares against v1, so skip this step once a newer model has been approved.
     champ_entry = registry["versions"][registry["champion"]]
     replay_is_valid = champ_entry["model_file"] == "pipeline_output/models/main.pkl"
     eval_batches = evaluation_batches(batches, retrain_at, rejected)

@@ -1,21 +1,18 @@
-"""Human-in-the-loop approval (equivalent of a reviewer clicking Approve / Reject).
+"""Human approval step: a reviewer approves or rejects the challenger.
 
+Usage:
   python code/approve.py --show
   python code/approve.py --decision approve --reviewer "Chong Jun Wei" --reason "Bias halved; no segment worse"
   python code/approve.py --decision reject  --reviewer "Chong Jun Wei" --reason "Wait for another week of labels"
 
-Rules enforced in code: a NOT_BLESSED challenger cannot be approved, and every decision is recorded
-(registry, approvals log and MLflow) with who decided, when and why.
+A challenger that failed the BLESS gate cannot be approved. Each decision is saved with who, when and why.
 """
 from __future__ import annotations
 
 import argparse
-import os
 import shutil
 import sys
 from datetime import datetime, timezone
-
-os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
 from common import load_params, out_path, read_json, setup_mlflow, specs_dir, write_json
 
@@ -63,8 +60,7 @@ def main() -> int:
               "challenger_MAE": b["challenger_MAE"], "champion_MAE": b["champion_MAE"]}
     if args.decision == "approve":
         new_v = f"v{len(reg['versions']) + 1}"
-        # challenger.pkl is a working file that the next retrain overwrites, so the approved model is copied
-        # to its own versioned file and the registry points there.
+        # Copy the approved model to its own file, because the next retrain overwrites challenger.pkl.
         src = out_path(params, "models", "challenger.pkl")
         if not src.exists():
             print("Refused: pipeline_output/models/challenger.pkl not found.")

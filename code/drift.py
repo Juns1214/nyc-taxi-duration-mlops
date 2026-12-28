@@ -1,11 +1,11 @@
-"""Drift statistics. Each method is chosen for a variable type (see report, Part E):
+"""Drift measures used for monitoring (report Section 6).
 
-  PSI                       numeric + categorical   effect size; the DECISION metric (0.10 moderate, 0.25 major)
-  KS statistic D            numeric                 shape difference; D is used, not the p-value, because with
-                                                    tens of thousands of trips every tiny shift is "significant"
-  Wasserstein distance      numeric                 size of the shift in the variable's own units (minutes, miles)
-  Chi-square test           categorical             do category frequencies differ? (reported with its p-value)
-  Jensen-Shannon distance   categorical             bounded 0-1 size of a frequency change
+PSI                      numeric and categorical   main decision measure (0.10 moderate, 0.25 major)
+KS statistic             numeric                   difference in shape; the statistic is used, not the p-value,
+                                                   because with large samples every small change is "significant"
+Wasserstein distance     numeric                   size of the shift in the variable's own units (minutes, miles)
+Chi-square test          categorical               whether category frequencies differ (with its p-value)
+Jensen-Shannon distance  categorical               size of a frequency change, from 0 to 1
 """
 from __future__ import annotations
 
@@ -89,8 +89,8 @@ def drift_table(ref: pd.DataFrame, cur: pd.DataFrame, params: dict, include_labe
 
 
 def aa_noise_floor(ref: pd.DataFrame, params: dict, batch_size: int, repeats: int = 20, seed: int = 0) -> pd.DataFrame:
-    """A/A test: compare the reference with random reference subsets of batch size. Any 'drift'
-    found here is pure sampling noise, so thresholds must sit well above these values."""
+    """A/A check: compare August with random August samples of the same size as a weekly batch.
+    Any drift found here is only sampling noise, so thresholds must be well above these values."""
     rng = np.random.default_rng(seed)
     out = []
     for r in range(repeats):

@@ -1,4 +1,4 @@
-"""Step 1 environment check: versions, data files, a tiny FLAML run and MLflow logging."""
+"""Environment check: package versions, data files, a tiny FLAML run and MLflow logging."""
 import os, sys, platform, tempfile
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 from pathlib import Path
